@@ -1,0 +1,41 @@
+IMPULSA IDEAS · impulsaideas.cl — Archivos del sitio
+=====================================================
+
+Contenido
+- index.html ............ Landing (página principal)
+- formulario.html ....... Formulario del cliente (después de pagar)
+- favicon.png, apple-touch-icon.png ... Íconos
+- og.jpg ................ Imagen para compartir en WhatsApp / redes (1200x630)
+
+Sitio 100% estático: no requiere servidor ni base de datos. Se puede publicar tal cual
+en Cloudflare Pages, Netlify, Vercel o cualquier hosting (subir los archivos a la raíz).
+
+Pasarela de pago (pendiente)
+- Planes y precios (CLP, pago único):
+    primer  = Primer Impulso  $49.900
+    marca   = Impulso Marca   $97.900
+    total   = Impulso Total   $119.900
+- En index.html, al final, buscar:  const PAGO = { primer: "", marca: "", total: "" };
+  y pegar el link de pago de cada plan (Mercado Pago, Flow, Webpay, etc.).
+  Mientras estén vacíos, los botones "Quiero este plan" abren WhatsApp (+56 9 3281 0359).
+- Redirección tras pago exitoso de cada plan:
+    https://impulsaideas.cl/formulario.html?plan=primer
+    https://impulsaideas.cl/formulario.html?plan=marca
+    https://impulsaideas.cl/formulario.html?plan=total
+  (el formulario marca automáticamente el plan según ese parámetro)
+
+Formulario
+- Hoy el cliente envía sus respuestas por WhatsApp o las copia y envía por correo
+  (contacto@impulsaideas.cl). Si se quiere recepción automática, conectar el envío
+  (form "submit" en formulario.html) a un servicio como Formspree, Google Forms/Sheets
+  o un endpoint propio. Las respuestas ya se arman como texto en la función de envío.
+
+Dominio y correo
+- impulsaideas.cl usa Google Workspace para el correo (contacto@impulsaideas.cl).
+  Al apuntar el dominio al hosting NO borrar ni modificar los registros MX/TXT de Google.
+
+Contacto y redes
+- WhatsApp: +56 9 3281 0359 · Correo: contacto@impulsaideas.cl
+- Instagram: https://www.instagram.com/impulsaideas.cl
+- TikTok:    https://www.tiktok.com/@impulsaideas.cl
+- Facebook:  https://www.facebook.com/profile.php?id=61596876760087

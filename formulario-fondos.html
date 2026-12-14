@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulario Impulso Fondos · Impulsa Ideas</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Geist:wght@400;500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0A0B2E;--navy2:#16174A;--lime:#C8FF2E;--violet:#3A2BFF;--pink:#D4105A;--fu:#FF2E88;--cream:#FBF8F2;--muted:#55566E;--line:#E6E2D8}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Geist',system-ui,sans-serif;background:var(--cream);color:var(--navy);line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.display{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:0}
+.serif{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:10}
+.bar{max-width:820px;margin:0 auto;padding:0 20px;min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:19px;text-decoration:none}
+.logo .serif{color:var(--lime);font-size:21px}
+.saved{font-size:12.5px;opacity:.75}
+.prog{height:5px;background:rgba(255,255,255,.1)}
+.prog i{display:block;height:100%;width:0;background:var(--lime);transition:width .3s}
+.hero{background:var(--navy);color:#fff;padding:44px 0 56px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;width:300px;height:300px;border-radius:50%;background:var(--violet);right:-110px;top:-130px;opacity:.8}
+.hero .in{max-width:820px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+.tag{display:inline-block;background:var(--lime);color:var(--navy);font-weight:700;font-size:11.5px;letter-spacing:.14em;border-radius:999px;padding:5px 12px}
+.hero h1{font-size:clamp(34px,6vw,54px);margin:16px 0 12px}
+.hero h1 .serif{color:var(--lime)}
+.hero p{color:rgba(255,255,255,.85);max-width:600px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chips span{border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 12px;font-size:13px}
+main{max-width:820px;margin:-24px auto 0;padding:0 20px 80px;position:relative;z-index:2}
+fieldset{border:0;margin:0 0 22px;padding:0;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 8px 30px rgba(10,11,46,.06)}
+.bh{padding:22px 26px;color:#fff}
+.bh small{font-weight:700;font-size:11px;letter-spacing:.16em;opacity:.85}
+.bh h2{font-family:'Bricolage Grotesque',sans-serif;font-size:24px;margin:2px 0 4px;letter-spacing:-.02em}
+.bh p{margin:0;font-size:14px;opacity:.9}
+.b1{background:var(--violet)}.b2{background:var(--pink)}.b3{background:var(--lime);color:var(--navy)}.b4{background:var(--violet)}.b5{background:var(--fu)}.b6{background:var(--navy)}
+.fs{padding:8px 26px 22px}
+.f{padding:16px 0;border-bottom:1px solid var(--line)}
+.f:last-child{border-bottom:0}
+label.q,.q{display:block;font-weight:600;font-size:15.5px}
+.q .n{color:var(--violet);font-weight:800;margin-right:6px}
+.q .opt{font-weight:400;color:var(--muted);font-size:13px}
+.hint{font-size:13px;color:var(--muted);font-style:italic;margin:2px 0 8px}
+input[type=text],input[type=email],input[type=tel],input[type=number],input[type=url],textarea,select{width:100%;font:inherit;font-size:15px;color:var(--navy);background:var(--cream);border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:6px}
+textarea{min-height:96px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--violet);background:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.yn{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.yn .opts{display:flex;gap:8px;flex:none}
+.yn .opts label{cursor:pointer}
+.yn .opts input{position:absolute;opacity:0}
+.yn .opts span{display:inline-block;min-width:64px;text-align:center;border:2px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px}
+.yn .opts input:checked+span{background:var(--navy);color:var(--lime);border-color:var(--navy)}
+.yn .opts input:focus-visible+span{outline:3px solid var(--violet);outline-offset:2px}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th{text-align:left;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 4px}
+td{padding:4px}
+td input{margin:0}
+td.x{width:40px}
+td.x button{width:36px;height:36px;border-radius:10px;border:0;background:var(--cream);cursor:pointer;font-size:18px;color:var(--muted)}
+.addrow{margin-top:8px;background:none;border:2px dashed var(--line);border-radius:12px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;width:100%;color:var(--violet)}
+.total{display:flex;justify-content:flex-end;gap:10px;margin-top:10px;font-weight:700}
+.total b{font-family:'Bricolage Grotesque',sans-serif;font-size:20px}
+.money{position:relative}
+.money::before{content:"$";position:absolute;left:14px;top:50%;transform:translateY(-35%);color:var(--muted);font-weight:600}
+.money input{padding-left:28px}
+.ck{display:flex;gap:12px;align-items:flex-start;padding:12px 0;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:var(--violet);flex:none;margin-top:2px}
+.safe{background:var(--lime);border-radius:14px;padding:14px 16px;font-size:14px;margin-top:8px}
+.send{width:100%;min-height:58px;border:0;border-radius:999px;background:var(--fu);color:#fff;font:inherit;font-weight:700;font-size:17px;cursor:pointer;box-shadow:0 10px 26px rgba(255,46,136,.35);margin-top:6px}
+.send:disabled{opacity:.6;cursor:wait}
+.err{color:var(--pink);font-size:13px;font-weight:600;margin-top:6px;display:none}
+.invalid .err{display:block}
+.invalid input,.invalid textarea,.invalid select{border-color:var(--pink)}
+.done{display:none;background:var(--navy);color:#fff;border-radius:22px;padding:40px 30px;text-align:center}
+.done h2{font-size:clamp(30px,5vw,44px);margin-bottom:12px}
+.done h2 .serif{color:var(--lime)}
+.done p{color:rgba(255,255,255,.85);max-width:520px;margin:0 auto 20px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 24px;border-radius:999px;font-weight:600;text-decoration:none;background:var(--lime);color:var(--navy)}
+@media(max-width:600px){.row2{grid-template-columns:1fr}.yn{flex-direction:column;align-items:flex-start}.fs{padding:4px 18px 18px}.bh{padding:20px 18px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><a class="logo" href="/">Impulsa <span class="serif">ideas</span></a><span class="saved" id="saved">Tus respuestas se guardan mientras escribes</span></div>
+  <div class="prog"><i id="prog"></i></div>
+</header>
+
+<div class="hero"><div class="in">
+  <span class="tag">FORMULARIO · IMPULSO FONDOS</span>
+  <h1 class="display">Preparemos tu <span class="serif">postulación.</span></h1>
+  <p>Con tus respuestas armamos tu informe: el fondo que te conviene, tu Canvas, tu estructura de costos y el guion de tu video pitch, listos para que tú los copies en tu postulación.</p>
+  <div class="chips"><span>⏱ 15 minutos aprox.</span><span>✍️ Escribe con tus palabras</span><span>📩 El informe llega a tu correo</span></div>
+</div></div>
+
+<main>
+<div id="payment-gate" role="status" style="background:#fff;border-radius:18px;padding:24px;margin:0 0 22px;box-shadow:0 8px 30px rgba(10,11,46,.06)"><h2>Verificando tu pago</h2><p id="payment-message">Consultamos la confirmación segura con Mercado Pago.</p><button type="button" id="retry-payment" hidden>Volver a comprobar</button></div>
+<form id="ff" novalidate hidden>
+  <input type="hidden" name="producto" value="Impulso Fondos">
+
+  <fieldset>
+    <div class="bh b1"><small>BLOQUE 1 DE 6</small><h2>Tus datos</h2><p>Para enviarte tu informe.</p></div>
+    <div class="fs">
+      <div class="f"><label class="q" for="nombre"><span class="n">01</span>Nombre completo</label><input type="text" id="nombre" name="nombre" autocomplete="name" required><div class="err">Escribe tu nombre.</div></div>
+      <div class="f"><label class="q" for="correo"><span class="n">02</span>Correo electrónico</label><input type="email" id="correo" name="correo" autocomplete="email" required><div class="err">Escribe un correo válido.</div></div>
+      <div class="f"><label class="q" for="whatsapp"><span class="n">03</span>WhatsApp <span class="opt">(opcional)</span></label><input type="tel" id="whatsapp" name="whatsapp" autocomplete="tel" placeholder="+56 9 ..."></div>
+      <div class="f"><span class="q"><span class="n">04</span>Región y comuna</span><div class="hint">Nos sirve para buscar fondos regionales o municipales: las bases cambian según la región.</div>
+        <div class="row2">
+          <select name="region" required aria-label="Región"><option value="" disabled selected>Región</option>
+            <option>Arica y Parinacota</option><option>Tarapacá</option><option>Antofagasta</option><option>Atacama</option><option>Coquimbo</option><option>Valparaíso</option><option>Metropolitana</option><option>O'Higgins</option><option>Maule</option><option>Ñuble</option><option>Biobío</option><option>La Araucanía</option><option>Los Ríos</option><option>Los Lagos</option><option>Aysén</option><option>Magallanes</option>
+          </select>
+          <input type="text" name="comuna" placeholder="Comuna" required aria-label="Comuna">
+        </div><div class="err">Indica tu región y comuna.</div></div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <div class="bh b2"><small>BLOQUE 2 DE 6</small><h2>¿A qué fondo puedes postular?</h2><p>Responde sí o no. Con esto revisamos los requisitos y elegimos el fondo que más te conviene.</p></div>
+    <div class="fs" id="yn-block"></div>
+  </fieldset>
+
+  <fieldset>
+    <div class="bh b3"><small>BLOQUE 3 DE 6</small><h2>Tu idea</h2><p>Con estas respuestas armamos el Canvas de tu postulación. Escribe con tus palabras, como se lo contarías a un amigo.</p></div>
+    <div class="fs">
+      <div class="f"><label class="q" for="vendes"><span class="n">10</span>¿Qué vas a vender?</label><div class="hint">Ej.: “Pan de masa madre horneado cada mañana, con despacho en bicicleta en mi barrio.”</div><textarea id="vendes" name="que_vendes" required></textarea><div class="err">Cuéntanos qué vas a vender.</div></div>
+      <div class="f"><label class="q" for="problema"><span class="n">11</span>¿Qué problema le resuelves a tus clientes?</label><div class="hint">Ej.: “En mi barrio no hay dónde comprar pan de verdad sin ir hasta el centro.”</div><textarea id="problema" name="problema" required></textarea><div class="err">Este campo es necesario.</div></div>
+      <div class="f"><label class="q" for="cliente"><span class="n">12</span>¿Quién es tu cliente?</label><div class="hint">Edad, dónde vive, qué hace, qué le importa.</div><textarea id="cliente" name="cliente" required></textarea><div class="err">Este campo es necesario.</div></div>
+      <div class="f"><label class="q" for="diferencia"><span class="n">13</span>¿Por qué te elegirían a ti y no a la competencia?</label><div class="hint">Evita “calidad” o “buena atención”: todos dicen lo mismo.</div><textarea id="diferencia" name="diferencia" required></textarea><div class="err">Este campo es necesario.</div></div>
+      <div class="f"><label class="q" for="competencia"><span class="n">14</span>¿Quiénes venden algo parecido cerca de ti?</label><textarea id="competencia" name="competencia" required></textarea><div class="err">Este campo es necesario.</div></div>
+      <div class="f"><label class="q" for="canales"><span class="n">15</span>¿Cómo vas a vender?</label><div class="hint">Local, redes sociales, delivery, ferias, a domicilio…</div><textarea id="canales" name="canales" required></textarea><div class="err">Este campo es necesario.</div></div>
+      <div class="f"><label class="q" for="ventas"><span class="n">16</span>¿Ya has vendido algo? ¿Cuánto y a quién?</label><div class="hint">Si ya vendiste, es un punto a favor en la evaluación. Si aún no, escribe “todavía no”.</div><textarea id="ventas" name="ventas_previas" required></textarea><div class="err">Este campo es necesario.</div></div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <div class="bh b4"><small>BLOQUE 4 DE 6</small><h2>Los números</h2><p>Con esto armamos la estructura de costos y el uso del dinero del fondo.</p></div>
+    <div class="fs">
+      <div class="f"><span class="q"><span class="n">17</span>¿Qué necesitas comprar para partir?</span><div class="hint">Máquinas, herramientas, mercadería, arreglos. Pon un precio aproximado a cada cosa.</div>
+        <table><thead><tr><th>Qué necesito</th><th style="width:38%">Precio aprox.</th><th></th></tr></thead><tbody id="items"></tbody></table>
+        <button type="button" class="addrow" id="addrow">+ Agregar otra cosa</button>
+        <div class="total">Total aproximado: <b id="total">$0</b></div>
+        <input type="hidden" name="compras" id="compras">
+        <div class="err">Agrega al menos una cosa con su precio.</div></div>
+      <div class="f"><label class="q" for="costo"><span class="n">18</span>¿Cuánto te cuesta producir o entregar una unidad de lo que vendes?</label><div class="money"><input type="number" inputmode="numeric" min="0" step="1" id="costo" name="costo_unitario" required></div><div class="err">Escribe un monto aproximado.</div></div>
+      <div class="f"><label class="q" for="precio"><span class="n">19</span>¿A qué precio piensas venderlo?</label><div class="money"><input type="number" inputmode="numeric" min="0" step="1" id="precio" name="precio_venta" required></div><div class="err">Escribe un monto aproximado.</div></div>
+      <div class="f"><label class="q" for="aporte"><span class="n">20</span>¿Cuánto podrías aportar tú?</label><div class="hint">El fondo exige un aporte propio pequeño.</div><div class="money"><input type="number" inputmode="numeric" min="0" step="1" id="aporte" name="aporte_propio" required></div><div class="err">Escribe un monto aproximado.</div></div>
+      <div class="f"><label class="q" for="adjuntos"><span class="n">21</span>Adjunta fotos, cotizaciones o links de lo que quieres comprar <span class="opt">(opcional)</span></label>
+        <input type="file" id="adjuntos" name="adjuntos" multiple accept="image/*,.pdf" style="margin-top:8px">
+        <input type="url" name="links" placeholder="O pega aquí uno o más links" style="margin-top:8px"></div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <div class="bh b5"><small>BLOQUE 5 DE 6</small><h2>Tú</h2><p>Con esto escribimos el guion de tu video pitch. Aquí lo que más importa es tu historia.</p></div>
+    <div class="fs">
+      <div class="f"><label class="q" for="porque"><span class="n">22</span>¿Por qué quieres emprender en esto?</label><div class="hint">Tu historia en pocas líneas.</div><textarea id="porque" name="por_que" required></textarea><div class="err">Este campo es necesario.</div></div>
+      <div class="f"><label class="q" for="experiencia"><span class="n">23</span>¿Qué experiencia tienes en este rubro?</label><div class="hint">Trabajos, cursos, años haciéndolo como hobby… todo suma.</div><textarea id="experiencia" name="experiencia" required></textarea><div class="err">Este campo es necesario.</div></div>
+      <div class="f"><label class="q" for="unano"><span class="n">24</span>¿Cómo te ves en un año si ganas el fondo?</label><textarea id="unano" name="en_un_ano" required></textarea><div class="err">Este campo es necesario.</div></div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <div class="bh b6"><small>BLOQUE 6 DE 6</small><h2>Antes de enviar</h2><p>Ambas casillas son obligatorias.</p></div>
+    <div class="fs">
+      <div class="f"><label class="ck"><input type="checkbox" name="acepta_condiciones" required><span>Entiendo que Impulsa Ideas me entrega un informe con el contenido para postular, y que <b>yo mismo(a) completo y envío mi postulación</b> en el sitio de la institución. Ganar el fondo depende de la evaluación de esa institución.</span></label>
+        <label class="ck"><input type="checkbox" name="acepta_datos" required><span>Autorizo a Impulsa Ideas a usar mis datos para preparar mi informe y enviarme comunicaciones relacionadas.</span></label>
+        <div class="err">Debes marcar ambas casillas.</div>
+        <div class="safe"><b>Tranquilidad:</b> nunca te pediremos tu ClaveÚnica, tu RUT ni datos bancarios. No los necesitamos para preparar tu informe.</div></div>
+      <button class="send" type="submit" id="send">Enviar mis respuestas →</button>
+      <div class="err" id="gerr" style="text-align:center">Revisa los campos marcados en rojo.</div>
+    </div>
+  </fieldset>
+</form>
+
+<div class="done" id="done" role="status">
+  <h2 class="display">¡Listo! Ya estamos <span class="serif">trabajando.</span></h2>
+  <p>Recibimos tus respuestas. Con ellas preparamos tu informe y te lo enviamos a tu correo. Tú lo usas para completar y enviar tu postulación.</p>
+  <a class="btn" href="/">Volver a Impulsa Ideas</a>
+</div>
+</main>
+
+<script>
+/* === ENVÍO DEL FORMULARIO ===
+   Pega aquí la URL que recibe el formulario (backend propio en Render, Formspree, etc.).
+   Debe aceptar multipart/form-data (incluye archivos adjuntos) y responder 2xx si todo salió bien.
+   Mientras esté vacía, el formulario valida y muestra el mensaje de éxito, pero NO envía nada. */
+const FORM_ENDPOINT = "";
+
+(function(){
+  var KEY='impulsa_fondos_form_v1';
+  var form=document.getElementById('ff');
+  var gate=document.getElementById('payment-gate'), gateMsg=document.getElementById('payment-message'), retry=document.getElementById('retry-payment');
+  async function verifyFondosPayment(){
+    retry.hidden=true; var order=new URLSearchParams(location.search).get('order');
+    if(!order || !/^impulsa-fondos-[a-f0-9-]{36}$/i.test(order)){gateMsg.textContent='No encontramos una orden válida. Si ya pagaste, revisa el enlace de retorno o contáctanos.';return;}
+    for(var i=0;i<20;i++){
+      try{var r=await fetch('/api/orders/'+encodeURIComponent(order)+'/status',{cache:'no-store'}); if(r.ok){var d=await r.json();if(d.authorized && d.planKey==='fondos'){gate.hidden=true;form.hidden=false;return;}}
+      }catch(e){}
+      gateMsg.textContent='Pago recibido. Esperamos la confirmación segura; comprobando de nuevo…'; await new Promise(function(resolve){setTimeout(resolve,1500);});
+    }
+    gateMsg.textContent='Aún no recibimos confirmación. Espera un momento y vuelve a comprobar; no repitas el pago.';retry.hidden=false;
+  }
+  retry.addEventListener('click',verifyFondosPayment); verifyFondosPayment();
+
+  // Bloque 2: preguntas sí/no
+  var yn=[
+    ['sii','¿Ya iniciaste actividades en el SII como empresa?',''],
+    ['sercotec_previo','¿Has ganado algún fondo de Sercotec en los últimos 3 años?',''],
+    ['mujer','¿Eres mujer?','Para revisar si calificas a Capital Abeja Emprende.'],
+    ['sin_trabajo','¿Llevas 6 meses o más sin trabajo formal (sin cotizaciones)?','Para revisar si calificas a Capital Semilla Modo Empleo.'],
+    ['deudas','¿Tienes deudas pendientes con Sercotec o estás en el Registro Nacional de Deudores de Pensiones de Alimentos?','Es un requisito para postular.']
+  ];
+  document.getElementById('yn-block').innerHTML=yn.map(function(q,i){
+    return '<div class="f"><div class="yn"><div><span class="q"><span class="n">0'+(i+5)+'</span>'+q[1]+'</span>'+(q[2]?'<div class="hint" style="margin:2px 0 0">'+q[2]+'</div>':'')+'</div>'+
+      '<div class="opts" role="radiogroup" aria-label="'+q[1]+'"><label><input type="radio" name="'+q[0]+'" value="Sí" required><span>Sí</span></label><label><input type="radio" name="'+q[0]+'" value="No"><span>No</span></label></div></div><div class="err">Elige una opción.</div></div>';
+  }).join('');
+
+  // Tabla de compras
+  var tb=document.getElementById('items');
+  function fmt(n){return '$'+(n||0).toLocaleString('es-CL');}
+  function addRow(d,p){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td><input type="text" class="it-d" placeholder="Ej.: Horno convector" aria-label="Qué necesito"></td><td><div class="money"><input type="number" inputmode="numeric" min="0" step="1" class="it-p" aria-label="Precio aproximado"></div></td><td class="x"><button type="button" aria-label="Quitar fila">×</button></td>';
+    tr.querySelector('.it-d').value=d||''; tr.querySelector('.it-p').value=p||'';
+    tr.querySelector('button').onclick=function(){ if(tb.children.length>1){tr.remove();} else {tr.querySelector('.it-d').value='';tr.querySelector('.it-p').value='';} sync(); };
+    tb.appendChild(tr);
+  }
+  function items(){return Array.prototype.map.call(tb.querySelectorAll('tr'),function(tr){return {item:tr.querySelector('.it-d').value.trim(),precio:parseInt(tr.querySelector('.it-p').value,10)||0};}).filter(function(x){return x.item||x.precio;});}
+  function sync(){
+    var it=items(), t=it.reduce(function(s,x){return s+x.precio;},0);
+    document.getElementById('total').textContent=fmt(t);
+    document.getElementById('compras').value=it.map(function(x){return x.item+' — '+fmt(x.precio);}).join('\n')+(it.length?'\nTOTAL — '+fmt(t):'');
+  }
+  document.getElementById('addrow').onclick=function(){addRow();tb.lastChild.querySelector('input').focus();};
+
+  // Guardado automático (solo en este navegador)
+  function save(){
+    try{
+      var data={}; new FormData(form).forEach(function(v,k){ if(typeof v==='string') data[k]=v; });
+      data.__items=items();
+      form.querySelectorAll('input[type=checkbox]').forEach(function(c){data[c.name]=c.checked;});
+      localStorage.setItem(KEY,JSON.stringify(data));
+      document.getElementById('saved').textContent='✓ Guardado';
+    }catch(e){}
+  }
+  function load(){
+    var data=null; try{ data=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){}
+    if(!data){addRow();addRow();addRow();return;}
+    Object.keys(data).forEach(function(k){
+      if(k==='__items') return;
+      var els=form.querySelectorAll('[name="'+k+'"]');
+      els.forEach(function(el){
+        if(el.type==='radio') el.checked=(el.value===data[k]);
+        else if(el.type==='checkbox') el.checked=!!data[k];
+        else if(el.type!=='file' && el.type!=='hidden') el.value=data[k];
+      });
+    });
+    (data.__items&&data.__items.length?data.__items:[{},{},{}]).forEach(function(x){addRow(x.item,x.precio);});
+  }
+  load(); sync();
+
+  // Progreso
+  function progress(){
+    var req=form.querySelectorAll('[required]'), names={}, ok=0, tot=0;
+    req.forEach(function(el){
+      if(el.type==='radio'){ if(names[el.name]) return; names[el.name]=1; tot++; if(form.querySelector('[name="'+el.name+'"]:checked')) ok++; }
+      else { tot++; if(el.type==='checkbox'?el.checked:el.value.trim()) ok++; }
+    });
+    tot++; if(items().some(function(x){return x.item&&x.precio;})) ok++;
+    document.getElementById('prog').style.width=Math.round(ok/tot*100)+'%';
+  }
+  var t; form.addEventListener('input',function(e){ var f=e.target.closest('.f'); if(f) f.classList.remove('invalid'); sync(); progress(); clearTimeout(t); document.getElementById('saved').textContent='Guardando…'; t=setTimeout(save,500); });
+  form.addEventListener('change',function(){ sync(); progress(); save(); });
+  progress();
+
+  // Validación
+  function validate(){
+    var bad=[];
+    form.querySelectorAll('.f').forEach(function(f){ f.classList.remove('invalid'); });
+    form.querySelectorAll('[required]').forEach(function(el){
+      var f=el.closest('.f'), ok;
+      if(el.type==='radio') ok=!!form.querySelector('[name="'+el.name+'"]:checked');
+      else if(el.type==='checkbox') ok=el.checked;
+      else if(el.type==='email') ok=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim());
+      else ok=!!el.value.trim();
+      if(!ok && f){ f.classList.add('invalid'); bad.push(f); }
+    });
+    var tf=document.getElementById('compras').closest('.f');
+    if(!items().some(function(x){return x.item&&x.precio;})){ tf.classList.add('invalid'); bad.push(tf); }
+    return bad;
+  }
+
+  form.addEventListener('submit',function(e){
+    e.preventDefault(); sync();
+    var bad=validate(), g=document.getElementById('gerr');
+    if(bad.length){ g.style.display='block'; bad[0].scrollIntoView({behavior:'smooth',block:'center'}); return; }
+    g.style.display='none';
+    var btn=document.getElementById('send'); btn.disabled=true; btn.textContent='Enviando…';
+    function ok(){ try{localStorage.removeItem(KEY);}catch(e){} form.style.display='none'; document.getElementById('done').style.display='block'; window.scrollTo({top:0,behavior:'smooth'}); }
+    if(!FORM_ENDPOINT){ ok(); return; }
+    fetch(FORM_ENDPOINT,{method:'POST',body:new FormData(form),headers:{'Accept':'application/json'}})
+      .then(function(r){ if(!r.ok) throw 0; ok(); })
+      .catch(function(){ btn.disabled=false; btn.textContent='Enviar mis respuestas →'; g.textContent='No pudimos enviar tus respuestas. Inténtalo de nuevo o escríbenos a contacto@impulsaideas.cl. Tus respuestas siguen guardadas.'; g.style.display='block'; });
+  });
+})();
+</script>
+</body>
+</html>

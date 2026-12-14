@@ -1,0 +1,24 @@
+IMPULSA IDEAS — CHECKOUT PRO + MONGODB + WEBHOOK (SANDBOX)
+
+Requisitos: Node.js 18+ y una base de datos MongoDB Atlas.
+
+Estructura añadida
+- server.js: sirve frontend, endpoint de checkout y endpoint del webhook.
+- models/Order.js: esquema Mongoose e índices únicos.
+- services/mercadopago.js: precios de servidor, orden, preferencia y consulta de pago.
+- routes/mercadopagoWebhook.js: validación HMAC y actualización de orden tras verificación en Mercado Pago.
+
+Variables
+Copia .env.example a .env y completa MONGODB_URI, MP_ACCESS_TOKEN (TEST-) y MP_WEBHOOK_SECRET. El secreto webhook se obtiene en Tus integraciones > Webhooks. No compartas ni subas .env; está excluido por .gitignore.
+
+Ejecución local
+1. Ejecuta npm install.
+2. Completa .env.
+3. Ejecuta npm start y abre http://localhost:3000.
+
+Render
+Crea un Web Service desde el repositorio. Build Command: npm install. Start Command: npm start. Agrega MONGODB_URI, MP_ACCESS_TOKEN y MP_WEBHOOK_SECRET como variables privadas. El servidor usa la URL HTTPS de Render automáticamente para notification_url.
+
+El webhook escucha POST /webhooks/mercadopago. Selecciona el evento Payments en el panel de Mercado Pago. Usa Simular notificación para probar entrega/firma; una simulación sin pago real no libera pedidos. GET /health informa conexión a MongoDB y si las variables están configuradas.
+
+Importante: el webhook solo cambia el estado almacenado. La página formulario.html aún es estática y puede abrirse directamente; antes de cobrar a clientes hay que añadir autorización server-side del formulario y guardar/envíar respuestas en backend. Esta versión bloquea credenciales que no comiencen con TEST-; no es la configuración de producción.
