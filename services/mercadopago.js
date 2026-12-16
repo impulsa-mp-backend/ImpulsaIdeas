@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const Order = require('../models/Order');
 
 const PLANS = Object.freeze({
-  primer: { name: 'Primer Impulso', amount: 49900, returnPath: '/formulario.html' },
+  primer: { name: 'Primer Impulso', amount: 200, returnPath: '/formulario.html' },
   marca: { name: 'Impulso Marca', amount: 97900, returnPath: '/formulario.html' },
   total: { name: 'Impulso Total', amount: 119900, returnPath: '/formulario.html' },
   fondos: { name: 'Impulso Fondos', amount: 69900, returnPath: '/formulario-fondos.html' },
