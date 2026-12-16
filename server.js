@@ -36,6 +36,10 @@ if (!['sandbox', 'production'].includes(MP_ENVIRONMENT)) {
   console.error('MP_ENVIRONMENT debe ser sandbox o production.');
   process.exit(1);
 }
+if ((APP_ENV === 'production' || NODE_ENV === 'production') && MP_ENVIRONMENT !== 'production') {
+  console.error('Refusing to start: APP_ENV/NODE_ENV indica producción, pero MP_ENVIRONMENT no es production.');
+  process.exit(1);
+}
 if (testGateRequested && !PAYMENT_GATE_TEST_BYPASS) {
   console.error('Refusing PAYMENT_GATE_TEST_BYPASS: APP_ENV=staging, NODE_ENV=staging and MP_ENVIRONMENT=sandbox are required.');
   process.exit(1);
@@ -66,7 +70,7 @@ if (MP_ENVIRONMENT === 'production' && (
   !configuredWebhookSecret || !process.env.MP_WEBHOOK_URL || !isMercadoPagoWebhookUrl(configuredWebhookUrl) ||
   !explicitFrontendBaseUrl || !isHttpsOrigin(explicitFrontendBaseUrl, 'prod-impulsa-ideas.onrender.com') || testGateRequested
 )) {
-  console.error('Production config incomplete: require APP_ENV/NODE_ENV=production, MP_ENVIRONMENT=production, APP_USR- token, MONGODB_URI, MP_WEBHOOK_SECRET, explicit HTTPS MP_WEBHOOK_URL ending /webhooks/mercadopago, FRONTEND_BASE_URL=https://prod-impulsa-ideas.onrender.com, and test bypass off.');
+  console.error('Production config incomplete: require APP_ENV/NODE_ENV=production, MP_ENVIRONMENT=production, a valid Access Token copied from Mercado Pago Production credentials, MONGODB_URI, MP_WEBHOOK_SECRET, explicit HTTPS MP_WEBHOOK_URL ending /webhooks/mercadopago, FRONTEND_BASE_URL=https://prod-impulsa-ideas.onrender.com, and test bypass off.');
   process.exit(1);
 }
 if (configuredToken && !configuredToken.startsWith('TEST-') && !configuredToken.startsWith('APP_USR-')) {
