@@ -52,6 +52,7 @@ async function processMercadoPagoPayment(paymentId, retry = 0) {
     console.log('MP payment fetched:', {
       id: payment?.id,
       status: payment?.status,
+      live_mode: payment?.live_mode,
       external_reference: payment?.external_reference,
       transaction_amount: payment?.transaction_amount,
       currency_id: payment?.currency_id,
@@ -59,6 +60,13 @@ async function processMercadoPagoPayment(paymentId, retry = 0) {
     if (!payment) throw new Error(`Pago aún no consultable: ${paymentId}`);
     if (String(payment.id) !== String(paymentId)) {
       console.error(`El ID consultado (${paymentId}) no coincide con la respuesta de Mercado Pago.`);
+      return;
+    }
+    if (payment.live_mode !== true) {
+      console.error('Pago ignorado: Mercado Pago no lo identifica como pago real (live_mode !== true).', {
+        paymentId,
+        live_mode: payment.live_mode,
+      });
       return;
     }
 
