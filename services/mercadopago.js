@@ -6,7 +6,7 @@ const PLANS = Object.freeze({
   marca: { name: 'Impulso Marca', amount: 97900, returnPath: '/formulario.html' },
   total: { name: 'Impulso Total', amount: 119900, returnPath: '/formulario.html' },
   fondos: { name: 'Impulso Fondos', amount: 69900, returnPath: '/formulario-fondos.html' },
-  'contenido-arranque': { name: 'Kit Arranque · Impulsa Contenido', amount: 67900, returnPath: '/gracias-contenido.html?producto=arranque' },
+  'contenido-arranque': { name: 'Kit Arranque · Impulsa Contenido', amount: 200, returnPath: '/gracias-contenido.html?producto=arranque' },
   'contenido-crecimiento': { name: 'Kit Crecimiento · Impulsa Contenido', amount: 129000, returnPath: '/gracias-contenido.html?producto=crecimiento' },
   'contenido-total': { name: 'Kit Total · Impulsa Contenido', amount: 219000, returnPath: '/gracias-contenido.html?producto=total' },
   video: { name: 'Video que explica tu negocio', amount: 49900, returnPath: '/gracias-contenido.html?producto=video' },
