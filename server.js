@@ -1,4 +1,4 @@
-// Backend y frontend Impulsa Ideas + Mercado Pago Checkout Pro; sandbox por defecto.
+// Backend y frontend Impulsa Ideas + Mercado Pago Checkout Pro; solo producción.
 // Requiere Node.js 18+.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -27,25 +27,21 @@ const FRONTEND_BASE_URL = (explicitFrontendBaseUrl || process.env.PUBLIC_BASE_UR
 const MONGODB_URI = (process.env.MONGODB_URI || '').trim();
 const APP_ENV = (process.env.APP_ENV || '').trim().toLowerCase();
 const NODE_ENV = (process.env.NODE_ENV || '').trim().toLowerCase();
-const MP_ENVIRONMENT = (process.env.MP_ENVIRONMENT || 'sandbox').trim().toLowerCase();
+const MP_ENVIRONMENT = (process.env.MP_ENVIRONMENT || '').trim().toLowerCase();
 const testGateRequested = (process.env.PAYMENT_GATE_TEST_BYPASS || '').trim().toLowerCase() === 'true';
-const PAYMENT_GATE_TEST_BYPASS = testGateRequested && APP_ENV === 'staging' && NODE_ENV === 'staging' && MP_ENVIRONMENT === 'sandbox';
 const Order = require('./models/Order');
 
-if (!['sandbox', 'production'].includes(MP_ENVIRONMENT)) {
-  console.error('MP_ENVIRONMENT debe ser sandbox o production.');
+if (MP_ENVIRONMENT !== 'production') {
+  console.error('Refusing to start: esta versión solo admite MP_ENVIRONMENT=production; el modo sandbox está deshabilitado.');
   process.exit(1);
 }
-if ((APP_ENV === 'production' || NODE_ENV === 'production') && MP_ENVIRONMENT !== 'production') {
-  console.error('Refusing to start: APP_ENV/NODE_ENV indica producción, pero MP_ENVIRONMENT no es production.');
+if (APP_ENV !== 'production' || NODE_ENV !== 'production') {
+  console.error('Refusing to start: APP_ENV y NODE_ENV deben ser production.');
   process.exit(1);
 }
-if (testGateRequested && !PAYMENT_GATE_TEST_BYPASS) {
-  console.error('Refusing PAYMENT_GATE_TEST_BYPASS: APP_ENV=staging, NODE_ENV=staging and MP_ENVIRONMENT=sandbox are required.');
+if (testGateRequested) {
+  console.error('Refusing to start: PAYMENT_GATE_TEST_BYPASS no está permitido en la versión productiva.');
   process.exit(1);
-}
-if (PAYMENT_GATE_TEST_BYPASS) {
-  console.warn('TEST ONLY: staging form gate bypass is enabled; do not use production data or service.');
 }
 
 const configuredToken = (process.env.MP_ACCESS_TOKEN || '').trim();
@@ -126,14 +122,14 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   if (req.method === 'GET' && url.pathname === '/health') {
     const databaseConnected = mongoose.connection.readyState === 1;
-    const ready = MP_ENVIRONMENT !== 'production' || databaseConnected;
+    const ready = databaseConnected;
     return send(res, ready ? 200 : 503, {
       ok: ready,
       mode: MP_ENVIRONMENT,
       database_connected: databaseConnected,
       token_configured: Boolean(process.env.MP_ACCESS_TOKEN),
       webhook_secret_configured: Boolean(process.env.MP_WEBHOOK_SECRET),
-      payment_gate_mode: PAYMENT_GATE_TEST_BYPASS ? 'staging_test_bypass' : 'webhook_required',
+      payment_gate_mode: 'webhook_required',
     });
   }
   if (req.method === 'POST' && url.pathname === '/webhooks/mercadopago') {
@@ -148,7 +144,7 @@ const server = http.createServer(async (req, res) => {
         .lean();
       if (!order) return send(res, 404, { error: 'Orden no encontrada.' });
       return send(res, 200, {
-        authorized: PAYMENT_GATE_TEST_BYPASS || (order.status === 'paid' && order.fulfillmentStatus === 'unlocked'),
+        authorized: order.status === 'paid' && order.fulfillmentStatus === 'unlocked',
         planKey: order.plan.key,
       });
     } catch (error) {
