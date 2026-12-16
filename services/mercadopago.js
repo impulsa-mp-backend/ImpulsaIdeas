@@ -9,7 +9,7 @@ const PLANS = Object.freeze({
   'contenido-arranque': { name: 'Kit Arranque · Impulsa Contenido', amount: 200, returnPath: '/gracias-contenido.html?producto=arranque' },
   'contenido-crecimiento': { name: 'Kit Crecimiento · Impulsa Contenido', amount: 129000, returnPath: '/gracias-contenido.html?producto=crecimiento' },
   'contenido-total': { name: 'Kit Total · Impulsa Contenido', amount: 219000, returnPath: '/gracias-contenido.html?producto=total' },
-  video: { name: 'Video que explica tu negocio', amount: 49900, returnPath: '/gracias-contenido.html?producto=video' },
+  video: { name: 'Video que explica tu negocio', amount: 200, returnPath: '/gracias-contenido.html?producto=video' },
   historia: { name: 'Historia animada con personaje', amount: 49900, returnPath: '/gracias-contenido.html?producto=historia' },
   anuncios: { name: 'Pack de 8 anuncios para redes', amount: 119900, returnPath: '/gracias-contenido.html?producto=anuncios' },
 });
