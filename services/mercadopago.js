@@ -15,7 +15,7 @@ const PLANS = Object.freeze({
 });
 const MP_ENVIRONMENT = (process.env.MP_ENVIRONMENT || 'sandbox').trim().toLowerCase();
 const verboseSandboxLogs = MP_ENVIRONMENT === 'sandbox' && process.env.MP_DIAGNOSTICS === 'true';
-const DEFAULT_PRODUCTION_WEBHOOK_URL = 'https://impulsa-mp-backend.onrender.com/webhooks/mercadopago';
+const DEFAULT_PRODUCTION_WEBHOOK_URL = 'https://prod-impulsa-ideas.onrender.com/webhooks/mercadopago';
 
 function urlHost(value) {
   try { return new URL(value).host; } catch { return null; }
