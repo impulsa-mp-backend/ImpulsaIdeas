@@ -1,14 +1,24 @@
-IMPULSA IDEAS — CHECKOUT PRO (PRODUCCIÓN EXCLUSIVAMENTE)
+IMPULSA IDEAS — CHECKOUT PRO + MONGODB + WEBHOOK (SANDBOX)
 
-Esta guía reemplaza las instrucciones antiguas de sandbox. La versión actual del backend no admite cuentas ni credenciales de prueba y bloquea el arranque cuando MP_ENVIRONMENT no es production.
+Requisitos: Node.js 18+ y una base de datos MongoDB Atlas.
 
-Antes de desplegar:
-- Sigue el checklist completo de PRODUCCION_RENDER.md.
-- Configura en Render APP_ENV=production, NODE_ENV=production y MP_ENVIRONMENT=production.
-- Copia MP_ACCESS_TOKEN desde el selector Producción de la aplicación Mercado Pago. No uses credenciales ni compradores de prueba. APP_USR- por sí solo no confirma que el token sea productivo.
-- Configura el secreto de webhook de producción, MONGODB_URI y las URLs HTTPS de retorno/webhook de PRODUCCION_RENDER.md.
-- No compartas ni subas secretos a GitHub.
+Estructura añadida
+- server.js: sirve frontend, endpoint de checkout y endpoint del webhook.
+- models/Order.js: esquema Mongoose e índices únicos.
+- services/mercadopago.js: precios de servidor, orden, preferencia y consulta de pago.
+- routes/mercadopagoWebhook.js: validación HMAC y actualización de orden tras verificación en Mercado Pago.
 
-El backend usa únicamente init_point; no redirige a sandbox_init_point. El webhook confirma el pago mediante la API y exige live_mode=true antes de desbloquear la orden.
+Variables
+Copia .env.example a .env y completa MONGODB_URI, MP_ACCESS_TOKEN (TEST-) y MP_WEBHOOK_SECRET. El secreto webhook se obtiene en Tus integraciones > Webhooks. No compartas ni subas .env; está excluido por .gitignore.
 
-No uses POST /api/checkout/* para una comprobación técnica en producción: crea una preferencia que puede llevar a un pago real. Comprueba primero GET /health y no realices compras de prueba contra este servicio.
+Ejecución local
+1. Ejecuta npm install.
+2. Completa .env.
+3. Ejecuta npm start y abre http://localhost:3000.
+
+Render
+Crea un Web Service desde el repositorio. Build Command: npm install. Start Command: npm start. Agrega MONGODB_URI, MP_ACCESS_TOKEN y MP_WEBHOOK_SECRET como variables privadas. El servidor usa la URL HTTPS de Render automáticamente para notification_url.
+
+El webhook escucha POST /webhooks/mercadopago. Selecciona el evento Payments en el panel de Mercado Pago. Usa Simular notificación para probar entrega/firma; una simulación sin pago real no libera pedidos. GET /health informa conexión a MongoDB y si las variables están configuradas.
+
+Importante: el webhook solo cambia el estado almacenado. La página formulario.html aún es estática y puede abrirse directamente; antes de cobrar a clientes hay que añadir autorización server-side del formulario y guardar/envíar respuestas en backend. Esta versión bloquea credenciales que no comiencen con TEST-; no es la configuración de producción.

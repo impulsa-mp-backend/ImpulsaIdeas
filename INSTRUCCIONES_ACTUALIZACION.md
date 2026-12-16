@@ -1,21 +1,30 @@
-# Impulsa Ideas — actualización de producción exclusiva
+# Impulsa Ideas — actualización del sitio
 
-## Cambios locales incluidos
+## Cambios incluidos
 
-- El servidor exige APP_ENV=production, NODE_ENV=production y MP_ENVIRONMENT=production; rechaza sandbox/staging y el bypass de pruebas.
-- El servicio de Mercado Pago no admite TEST- ni ofrece sandbox_init_point; solo devuelve y valida el init_point productivo HTTPS para Chile.
-- El webhook registra live_mode y no actualiza ni desbloquea órdenes si el pago no es confirmado como real por la API (`live_mode === true`).
-- Las plantillas `.env.example` y `.env.production.example` ya no contienen configuración de prueba y no llevan secretos reales.
-- README, instrucciones de Render y guías anteriores se actualizaron para no recomendar pruebas en sandbox.
+- Se reemplazó `index.html` por la versión recibida y se añadieron las landings de Fondos y Contenido, el PDF del ebook y las páginas nuevas.
+- Los diez botones de compra crean una preferencia de Mercado Pago Checkout Pro en el backend. Los importes y nombres se determinan en el servidor.
+- Fondos y Contenido esperan la confirmación del webhook antes de mostrar su formulario/página de agradecimiento. El formulario original de planes permanece protegido.
+- El modo de Mercado Pago sigue en `sandbox` por defecto. No se cambió Render ni se publicaron cambios.
+- Los kits de Contenido ejecutan un cobro único por cada checkout; no se crearon suscripciones automáticas.
 
-## Lo que aún debe hacer el propietario
+## Variables de entorno
 
-1. Subir los cambios de esta carpeta al repositorio enlazado con Render.
-2. Confirmar en Render que `APP_ENV`, `NODE_ENV` y `MP_ENVIRONMENT` valen `production`, y que `PAYMENT_GATE_TEST_BYPASS=false`.
-3. Copiar a Render el token desde el selector **Producción** de la aplicación Mercado Pago. No compartirlo ni pegarlo en el repositorio. El prefijo APP_USR no demuestra su procedencia.
-4. Mantener MongoDB y el secreto de webhook de producción, y verificar las URLs indicadas en `PRODUCCION_RENDER.md`.
-5. Tras el despliegue, comprobar `GET /health`; no crear una preferencia en producción como prueba técnica.
+Configura en Render con valores propios, sin incluirlos en Git:
 
-El error “Una de las partes con la que intentas hacer el pago es de prueba” no puede corregirse únicamente editando código si Render conserva un token de prueba o el comprador usa una cuenta de prueba. Para un cobro real, vendedor/credenciales y comprador deben ser cuentas del ambiente real.
+- `MP_ACCESS_TOKEN`: Access Token de prueba mientras `MP_ENVIRONMENT=sandbox`.
+- `MP_ENVIRONMENT=sandbox` para validar el flujo de prueba.
+- `FRONTEND_BASE_URL=https://impulsaideas.cl` (o el dominio HTTPS que sirva este backend).
+- `MP_WEBHOOK_URL=https://impulsa-mp-backend.onrender.com/webhooks/mercadopago`.
+- `MP_WEBHOOK_SECRET`: firma secreta del webhook configurado en Mercado Pago.
+- `MONGODB_URI`: conexión de MongoDB Atlas.
 
-**Estado:** no se cambió Render ni Mercado Pago, no se hizo push/deploy y no se creó un pago o preferencia real. La cola persistente MongoDB sigue pospuesta.
+El backend rechaza la creación de preferencias si la URL de retorno o la URL de notificación no usan HTTPS. Las páginas de retorno se crean con la dirección de `FRONTEND_BASE_URL`.
+El código usa `https://impulsa-mp-backend.onrender.com/webhooks/mercadopago` como webhook predeterminado en modo producción. La plantilla mantiene `MP_ENVIRONMENT=sandbox`; definir la URL no activa cobros reales.
+
+## Pendiente antes de publicar
+
+- `FORM_ENDPOINT` de `formulario-fondos.html` sigue vacío; las respuestas aún no se envían al correo ni a un servicio externo.
+- `EBOOK_FORM_ACTION` de `index.html` sigue vacío; el registro del ebook todavía no queda almacenado ni envía el PDF por correo automáticamente.
+- Probar el webhook y los diez productos en sandbox con MongoDB y credenciales de prueba válidas.
+- No cambiar a producción hasta cargar credenciales y secreto de webhook de producción en Render y hacer una prueba controlada.
