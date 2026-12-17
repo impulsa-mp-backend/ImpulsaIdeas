@@ -61,6 +61,11 @@ function isRateLimited(req) {
   return current.count > RATE_LIMIT;
 }
 
+function maskEmail(email) {
+  const [localPart, domain] = email.split('@');
+  return `${localPart.slice(0, 1)}***@${domain}`;
+}
+
 async function handleEbookSubmission(req, res) {
   try {
     const payload = await readJsonBody(req);
@@ -142,7 +147,11 @@ async function handleEbookSubmission(req, res) {
       return json(res, 502, { error: 'No pudimos enviar el ebook ahora. Inténtalo nuevamente más tarde.' });
     }
 
-    console.log('Ebook enviado por Resend:', { messageId: result.id || null });
+    console.log('Ebook enviado por Resend:', {
+      sentAt: new Date().toISOString(),
+      recipient: maskEmail(email),
+      messageId: result.id || null,
+    });
     return json(res, 200, { sent: true });
   } catch (error) {
     console.error('No se pudo enviar el ebook:', error.message);
