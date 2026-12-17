@@ -201,7 +201,9 @@ async function handleMercadoPagoWebhook(req, res, url) {
   });
 
   const eventType = url.searchParams.get('type') || url.searchParams.get('topic');
-  const paymentId = url.searchParams.get('data.id');
+  const queryDataId = url.searchParams.get('data.id');
+  const queryId = url.searchParams.get('id');
+  const paymentId = queryDataId || queryId || null;
 
   console.log('eventType:', eventType);
   console.log('paymentId:', paymentId);
@@ -212,30 +214,38 @@ async function handleMercadoPagoWebhook(req, res, url) {
   }
 
   if (!paymentId) {
-    console.error('Notificación rechazada: falta data.id.');
-    return json(res, 401, { error: 'Webhook no firmado o formato inválido.' });
+    console.error('Webhook sin paymentId.');
+    return json(res, 400, { error: 'paymentId ausente.' });
   }
 
-  if (!req.headers['x-signature'] || !req.headers['x-request-id']) {
-    console.error('Notificación rechazada: faltan x-signature o x-request-id.');
-    return json(res, 401, { error: 'Webhook no firmado o formato inválido.' });
-  }
+  const hasSignedWebhookFields = !!(
+    queryDataId &&
+    req.headers['x-signature'] &&
+    req.headers['x-request-id']
+  );
 
-  if (!process.env.MP_WEBHOOK_SECRET) {
-    console.error('MP_WEBHOOK_SECRET no configurado.');
-    return json(res, 503, { error: 'Webhook no configurado.' });
-  }
+  if (hasSignedWebhookFields) {
+    if (!process.env.MP_WEBHOOK_SECRET) {
+      console.error('MP_WEBHOOK_SECRET no configurado.');
+      return json(res, 503, { error: 'Webhook no configurado.' });
+    }
 
-  const signatureOk = isValidSignature(req, url);
-  console.log('MP webhook signature valid:', signatureOk);
+    const signatureOk = isValidSignature(req, url);
+    console.log('MP webhook signature valid:', signatureOk);
 
-  if (!signatureOk) {
-    console.error('Firma inválida', {
-      dataId: paymentId,
-      xSignature: req.headers['x-signature'] ? '[REDACTED]' : undefined,
-      xRequestId: req.headers['x-request-id'],
+    if (!signatureOk) {
+      console.error('Firma inválida', {
+        dataId: queryDataId,
+        xSignature: '[REDACTED]',
+        xRequestId: req.headers['x-request-id'],
+      });
+      return json(res, 401, { error: 'Firma de webhook inválida.' });
+    }
+  } else {
+    console.log('Notificación recibida con id/topic sin data.id; se consulta el pago por compatibilidad.', {
+      eventType,
+      paymentId,
     });
-    return json(res, 401, { error: 'Firma de webhook inválida.' });
   }
 
   json(res, 200, { received: true });
