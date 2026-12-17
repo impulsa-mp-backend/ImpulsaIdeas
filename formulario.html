@@ -94,6 +94,9 @@ button:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-
 .contact{font-size:14px;color:var(--muted)}
 .contact b{color:var(--fg);user-select:all}
 .errsum{color:var(--err);font-size:14px;font-weight:600}
+body.pdf-generating #payment-gate,body.pdf-generating #payment-success,body.pdf-generating #progress-bar,body.pdf-generating #done,body.pdf-generating #form .actions,body.pdf-generating #errsum,body.pdf-generating .ftr{display:none!important}
+body.pdf-generating .wrap{max-width:760px;padding-bottom:24px;background:var(--bg)}
+body.pdf-generating .sec,body.pdf-generating .f{break-inside:avoid;page-break-inside:avoid}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 
@@ -120,20 +123,10 @@ button:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-
 
   <form id="form" novalidate hidden></form>
 
-  <div class="done" id="done" hidden>
-    <h3>¡Listo! Último paso: envíanos tus respuestas</h3>
-    <ol>
-      <li>Toca <b>Enviar por WhatsApp</b> (se abre con tus respuestas escritas), o</li>
-      <li>Toca <b>Copiar respuestas</b> y pégalas en un correo.</li>
-    </ol>
-    <p class="contact" id="contact"></p>
-    <p class="contact">Tu plazo de entrega comienza cuando recibimos tus respuestas.</p>
-    <div class="actions" style="padding:0">
-      <a class="btn hi" id="wa" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
-      <button type="button" class="primary" id="copy">Copiar respuestas</button>
-      <span class="saved" id="copymsg" role="status"></span>
-    </div>
-    <pre id="out" tabindex="0"></pre>
+  <div class="done" id="done" role="status" aria-live="polite" hidden>
+    <h3 id="submit-title">Preparando el envío</h3>
+    <p class="contact" id="submit-status">Generaremos un PDF con el diseño del formulario y lo enviaremos por correo.</p>
+    <a class="btn hi" id="download-pdf" href="#" hidden>Descargar una copia del PDF</a>
   </div>
   <footer class="ftr">
     <p><b>Impulsa Ideas</b> · <a href="mailto:contacto@impulsaideas.cl">contacto@impulsaideas.cl</a> · <a href="https://wa.me/56932810359" target="_blank" rel="noopener">+56 9 3281 0359</a></p>
@@ -142,9 +135,9 @@ button:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-
 </div>
 <style>.ftr{margin-top:56px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-align:center}.ftr p{margin:6px 0}.ftr a{color:var(--muted)}.ftr a:hover{color:var(--accent)}</style>
 
+<script src="/vendor/html2pdf.bundle.min.js"></script>
 <script>
 /* === Configura aquí tus datos de contacto === */
-const WHATSAPP = "56932810359";            // ej: "56912345678" (sin +). Vacío = el cliente elige el contacto.
 const EMAIL = "contacto@impulsaideas.cl";
 
 
@@ -348,7 +341,39 @@ function summary(){
   return out;
 }
 
-form.addEventListener("submit", e=>{
+function blobToBase64(blob){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");
+    reader.onerror=()=>reject(new Error("No pudimos preparar el archivo PDF."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function createFormPdf(){
+  if(typeof window.html2pdf!=="function") throw new Error("No se pudo cargar el generador de PDF. Recarga la página e inténtalo de nuevo.");
+  const oldTheme=document.documentElement.getAttribute("data-theme");
+  document.documentElement.setAttribute("data-theme","light");
+  document.body.classList.add("pdf-generating");
+  try{
+    if(document.fonts?.ready) await document.fonts.ready;
+    const worker=window.html2pdf().set({
+      margin:[10,10,12,10],
+      image:{type:"jpeg",quality:.94},
+      html2canvas:{scale:1.6,useCORS:true,backgroundColor:"#FBF8F2",scrollY:0,windowWidth:760},
+      jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},
+      pagebreak:{mode:["css","legacy"],avoid:[".sec",".f"]}
+    }).from(document.querySelector(".wrap")).toPdf();
+    const pdf=await worker.get("pdf");
+    return pdf.output("blob");
+  }finally{
+    document.body.classList.remove("pdf-generating");
+    if(oldTheme===null) document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme",oldTheme);
+  }
+}
+
+form.addEventListener("submit", async e=>{
   e.preventDefault();
   let first = null, miss = 0;
   ALL.forEach(x=>{
@@ -365,18 +390,52 @@ form.addEventListener("submit", e=>{
     return;
   }
   es.hidden = true;
-  const txt = summary();
-  document.getElementById("out").textContent = txt;
-  document.getElementById("wa").href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(txt);
-  document.getElementById("contact").innerHTML = `También puedes enviarlas a <b>${esc(EMAIL)}</b>${WHATSAPP?` o al WhatsApp <b>+${esc(WHATSAPP)}</b>`:""}.`;
-  const d = document.getElementById("done"); d.hidden = false;
-  d.scrollIntoView({behavior:"smooth", block:"start"});
-});
-
-document.getElementById("copy").addEventListener("click", ()=>{
-  const txt = document.getElementById("out").textContent, m = document.getElementById("copymsg");
-  const fallback = ()=>{ const r=document.createRange(); r.selectNodeContents(document.getElementById("out")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); m.textContent="Texto seleccionado: cópialo con tu teclado."; };
-  try{ navigator.clipboard.writeText(txt).then(()=>m.textContent="Copiado", fallback); }catch(e){ fallback(); }
+  const done=document.getElementById("done");
+  const title=document.getElementById("submit-title");
+  const status=document.getElementById("submit-status");
+  const download=document.getElementById("download-pdf");
+  const submitButton=form.querySelector('button[type="submit"]');
+  const orderRef=new URLSearchParams(location.search).get("order");
+  if(!orderRef){
+    es.hidden=false; es.textContent="No encontramos la orden pagada. Recarga el formulario desde el enlace de retorno de Mercado Pago.";
+    return;
+  }
+  const answers=summary();
+  const customerName=val(ALL.find(x=>x.id==="nombre"));
+  const customerEmail=val(ALL.find(x=>x.id==="email"));
+  const selectedPlan=plan();
+  done.hidden=false;
+  title.textContent="Preparando el PDF";
+  status.textContent="Estamos creando el PDF con el diseño del formulario y enviándolo a "+EMAIL+". No cierres esta página.";
+  download.hidden=true;
+  done.scrollIntoView({behavior:"smooth",block:"start"});
+  submitButton.disabled=true;
+  try{
+    const pdfBlob=await createFormPdf();
+    if(pdfBlob.size>8*1024*1024) throw new Error("El PDF quedó demasiado grande. Reduce el tamaño de las respuestas e inténtalo de nuevo.");
+    const pdfBase64=await blobToBase64(pdfBlob);
+    const response=await fetch("/api/formulario/enviar",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({orderRef,planKey:selectedPlan,customerName,customerEmail,answers,pdfBase64})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(result.error||"No se pudo enviar el correo. Inténtalo nuevamente.");
+    const safeOrderRef=orderRef.replace(/[^a-z0-9-]/gi,"");
+    download.href=URL.createObjectURL(pdfBlob);
+    download.download=`Formulario-Impulsa-Ideas-${safeOrderRef}.pdf`;
+    download.hidden=false;
+    title.textContent="¡Formulario enviado!";
+    status.textContent="Enviamos tus respuestas en PDF a "+EMAIL+". Tu plazo de entrega comienza desde la recepción del formulario.";
+    form.hidden=true;
+    document.getElementById("progress-bar").hidden=true;
+    try{localStorage.removeItem(KEY);}catch(error){}
+  }catch(error){
+    title.textContent="No pudimos enviar el formulario";
+    status.textContent=error.message||"Ocurrió un error al generar o enviar el PDF. Inténtalo nuevamente.";
+    submitButton.disabled=false;
+    submitButton.textContent="Reintentar envío por correo";
+  }
 });
 
 let checkingOrder = false;

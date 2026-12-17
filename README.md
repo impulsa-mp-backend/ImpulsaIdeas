@@ -24,6 +24,8 @@ No subas `.env` ni credenciales a GitHub. `.gitignore` excluye `.env` y `node_mo
 - `FRONTEND_BASE_URL=https://prod-impulsa-ideas.onrender.com`: origen de retorno, sin `/formulario.html` ni barra final.
 - `MP_WEBHOOK_URL=https://prod-impulsa-ideas.onrender.com/webhooks/mercadopago`: URL del webhook productivo.
 - `PAYMENT_GATE_TEST_BYPASS=false`: el bypass de pruebas se rechaza.
+- `RESEND_API_KEY`: clave privada de Resend (configúrala únicamente como variable secreta en Render).
+- `RESEND_FROM_EMAIL`: remitente autorizado de un dominio verificado en Resend, por ejemplo `Impulsa Ideas <contacto@impulsaideas.cl>`.
 
 El backend entrega únicamente el `init_point` de producción y valida que sea una URL HTTPS de Checkout Pro de Mercado Pago Chile; no lee ni entrega `sandbox_init_point`. El webhook consulta el pago con la API y exige `live_mode === true` antes de actualizar/desbloquear la orden. Eso no permite al código probar de dónde se copió el token vendedor: confirma manualmente el selector **Producción** en Mercado Pago y usa un comprador real. `/health` informa configuración y presencia de secretos, no su procedencia.
 
@@ -33,8 +35,12 @@ El backend entrega únicamente el `init_point` de producción y valida que sea u
 - `POST /api/checkout/:producto`: crea una preferencia de Checkout Pro; en producción puede iniciar un checkout real, no lo uses como prueba técnica.
 - `GET /api/orders/:externalReference/status`: consulta autorización de una orden.
 - `POST /webhooks/mercadopago`: recibe notificaciones firmadas y confirma el estado del pago.
+- `POST /api/formulario/enviar`: valida que la orden esté pagada y desbloqueada y envía el PDF a `contacto@impulsaideas.cl`.
+- `POST /api/ebook/enviar`: valida la solicitud gratuita y envía el PDF del ebook al correo ingresado, mediante Resend.
 
 El navegador llama a `/api/...` en el mismo origen. El dominio público debe servir tanto las páginas como el backend, o tener un proxy de `/api/*` hacia el backend.
+
+Tras confirmar el pago, `/formulario.html` genera un PDF con el diseño visible del formulario y lo envía mediante la API HTTPS de Resend. El servidor revisa de nuevo el pago antes de aceptar el envío. Para que funcione, configura `RESEND_API_KEY` y `RESEND_FROM_EMAIL` en Render y verifica el dominio/remitente en Resend; hasta entonces, `/health` mostrará `email_configured: false` y el envío responderá que no está configurado. El usuario también podrá descargar una copia del PDF después del envío. Este flujo ya no envía el formulario por WhatsApp.
 
 ## Páginas incluidas
 
@@ -44,7 +50,7 @@ El navegador llama a `/api/...` en el mismo origen. El dominio público debe ser
 - `/impulsa-contenido/` y `/gracias-contenido.html` — landing y destino de Contenido.
 - `/ebook/las-7-preguntas-antes-de-lanzar-tu-idea.pdf` — ebook.
 
-Los kits de Contenido generan un cobro individual por checkout; no se configuraron suscripciones automáticas. El formulario de Fondos y el registro del ebook requieren configurar sus endpoints de envío.
+Los kits de Contenido generan un cobro individual por checkout; no se configuraron suscripciones automáticas. El endpoint del ebook requiere que `RESEND_API_KEY` y `RESEND_FROM_EMAIL` estén configurados en Render y que Resend acepte el remitente.
 
 ## Publicación
 

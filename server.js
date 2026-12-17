@@ -20,6 +20,8 @@ try {
 
 const { createCheckoutPreference } = require('./services/mercadopago');
 const { handleMercadoPagoWebhook } = require('./routes/mercadopagoWebhook');
+const { handleFormSubmission } = require('./routes/formSubmission');
+const { handleEbookSubmission } = require('./routes/ebookSubmission');
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = __dirname;
 const explicitFrontendBaseUrl = (process.env.FRONTEND_BASE_URL || '').trim();
@@ -47,6 +49,10 @@ if (testGateRequested) {
 const configuredToken = (process.env.MP_ACCESS_TOKEN || '').trim();
 const configuredWebhookUrl = (process.env.MP_WEBHOOK_URL || '').trim();
 const configuredWebhookSecret = (process.env.MP_WEBHOOK_SECRET || '').trim();
+const emailConfigured = Boolean(
+  (process.env.RESEND_API_KEY || '').trim() &&
+  (process.env.RESEND_FROM_EMAIL || '').trim()
+);
 function isHttpsOrigin(value, expectedHostname) {
   try {
     const parsed = new URL(value);
@@ -105,6 +111,7 @@ function serveStatic(res, pathname) {
     '/favicon.png': 'favicon.png',
     '/apple-touch-icon.png': 'apple-touch-icon.png',
     '/og.jpg': 'og.jpg',
+    '/vendor/html2pdf.bundle.min.js': 'node_modules/html2pdf.js/dist/html2pdf.bundle.min.js',
   };
   const relative = routes[pathname];
   if (!relative) return send(res, 404, { error: 'No encontrado.' });
@@ -112,7 +119,7 @@ function serveStatic(res, pathname) {
   fs.readFile(file, (err, content) => {
     if (err) return send(res, 404, { error: 'Archivo no encontrado.' });
     const ext = path.extname(file).toLowerCase();
-    const types = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf' };
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf' };
     res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(content);
   });
@@ -129,11 +136,18 @@ const server = http.createServer(async (req, res) => {
       database_connected: databaseConnected,
       token_configured: Boolean(process.env.MP_ACCESS_TOKEN),
       webhook_secret_configured: Boolean(process.env.MP_WEBHOOK_SECRET),
+      email_configured: emailConfigured,
       payment_gate_mode: 'webhook_required',
     });
   }
   if (req.method === 'POST' && url.pathname === '/webhooks/mercadopago') {
     return handleMercadoPagoWebhook(req, res, url);
+  }
+  if (req.method === 'POST' && url.pathname === '/api/formulario/enviar') {
+    return handleFormSubmission(req, res);
+  }
+  if (req.method === 'POST' && url.pathname === '/api/ebook/enviar') {
+    return handleEbookSubmission(req, res);
   }
   const orderStatus = url.pathname.match(/^\/api\/orders\/(impulsa-[a-z-]+-[a-f0-9-]{36})\/status$/i);
   if (req.method === 'GET' && orderStatus) {

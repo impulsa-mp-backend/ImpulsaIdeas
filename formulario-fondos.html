@@ -184,13 +184,8 @@ td.x button{width:36px;height:36px;border-radius:10px;border:0;background:var(--
 </div>
 </main>
 
+<script src="/vendor/html2pdf.bundle.min.js"></script>
 <script>
-/* === ENVÍO DEL FORMULARIO ===
-   Pega aquí la URL que recibe el formulario (backend propio en Render, Formspree, etc.).
-   Debe aceptar multipart/form-data (incluye archivos adjuntos) y responder 2xx si todo salió bien.
-   Mientras esté vacía, el formulario valida y muestra el mensaje de éxito, pero NO envía nada. */
-const FORM_ENDPOINT = "";
-
 (function(){
   var KEY='impulsa_fondos_form_v1';
   var form=document.getElementById('ff');
@@ -295,17 +290,44 @@ const FORM_ENDPOINT = "";
     return bad;
   }
 
-  form.addEventListener('submit',function(e){
+  function pdfBase64(blob){return new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){resolve(String(reader.result).split(',')[1]||'');};reader.onerror=function(){reject(new Error('No pudimos preparar el PDF.'));};reader.readAsDataURL(blob);});}
+  async function createPdf(){
+    if(typeof window.html2pdf!=='function') throw new Error('No se pudo cargar el generador de PDF. Recarga la página e inténtalo de nuevo.');
+    var formCopy=form.cloneNode(true);formCopy.hidden=false;formCopy.style.display='block';
+    var sourceControls=form.querySelectorAll('input,textarea,select'),copyControls=formCopy.querySelectorAll('input,textarea,select');
+    sourceControls.forEach(function(source,i){var copy=copyControls[i];if(!copy)return;if(source.type==='checkbox'||source.type==='radio')copy.checked=source.checked;else if(source.tagName==='SELECT')copy.selectedIndex=source.selectedIndex;else if(source.type!=='file')copy.value=source.value;});
+    formCopy.querySelectorAll('.send,#gerr,.addrow,td.x,input[type=file]').forEach(function(el){el.remove();});
+    formCopy.querySelectorAll('input,textarea,select').forEach(function(el){
+      if(el.type==='hidden'){el.remove();return;}
+      var value='';
+      if(el.type==='checkbox'||el.type==='radio') value=el.checked?(el.value==='on'?'Sí':el.value):'No';
+      else if(el.tagName==='SELECT') value=el.options[el.selectedIndex]?.text||'';
+      else value=el.value||'';
+      var span=document.createElement('div');span.textContent=value;span.style.cssText='white-space:pre-wrap;min-height:22px;padding:8px 10px;margin-top:5px;background:#FBF8F2;border-radius:8px;color:#0A0B2E';el.replaceWith(span);
+    });
+    formCopy.querySelectorAll('.err').forEach(function(el){el.remove();});
+    var root=document.createElement('div');root.style.cssText='position:fixed;left:-10000px;top:0;width:780px;background:#FBF8F2;padding:20px';
+    root.appendChild(document.querySelector('.hero').cloneNode(true));root.appendChild(formCopy);document.body.appendChild(root);
+    try{
+      var worker=window.html2pdf().set({margin:[10,10,12,10],image:{type:'jpeg',quality:.94},html2canvas:{scale:1.5,useCORS:true,backgroundColor:'#FBF8F2',windowWidth:820},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['fieldset','.f']}}).from(root).toPdf();
+      var pdf=await worker.get('pdf');return pdf.output('blob');
+    }finally{root.remove();}
+  }
+  form.addEventListener('submit',async function(e){
     e.preventDefault(); sync();
     var bad=validate(), g=document.getElementById('gerr');
     if(bad.length){ g.style.display='block'; bad[0].scrollIntoView({behavior:'smooth',block:'center'}); return; }
     g.style.display='none';
-    var btn=document.getElementById('send'); btn.disabled=true; btn.textContent='Enviando…';
-    function ok(){ try{localStorage.removeItem(KEY);}catch(e){} form.style.display='none'; document.getElementById('done').style.display='block'; window.scrollTo({top:0,behavior:'smooth'}); }
-    if(!FORM_ENDPOINT){ ok(); return; }
-    fetch(FORM_ENDPOINT,{method:'POST',body:new FormData(form),headers:{'Accept':'application/json'}})
-      .then(function(r){ if(!r.ok) throw 0; ok(); })
-      .catch(function(){ btn.disabled=false; btn.textContent='Enviar mis respuestas →'; g.textContent='No pudimos enviar tus respuestas. Inténtalo de nuevo o escríbenos a contacto@impulsaideas.cl. Tus respuestas siguen guardadas.'; g.style.display='block'; });
+    var btn=document.getElementById('send');btn.disabled=true;btn.textContent='Preparando PDF y enviando…';
+    var orderRef=new URLSearchParams(location.search).get('order');
+    if(!orderRef){btn.disabled=false;btn.textContent='Enviar mis respuestas →';g.textContent='No encontramos la orden pagada. Vuelve al enlace de confirmación de tu compra.';g.style.display='block';return;}
+    try{
+      var blob=await createPdf();if(blob.size>8*1024*1024)throw new Error('El PDF supera el tamaño permitido. Reduce las respuestas e inténtalo de nuevo.');
+      var encoded=await pdfBase64(blob);var data=new FormData(form);var answers=Array.from(data.entries()).filter(function(x){return typeof x[1]==='string'&&x[0]!=='producto';}).map(function(x){return x[0]+': '+x[1];}).join('\n');
+      var response=await fetch('/api/formulario/enviar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderRef:orderRef,planKey:'fondos',customerName:form.elements.nombre.value.trim(),customerEmail:form.elements.correo.value.trim(),answers:answers,pdfBase64:encoded})});
+      var result=await response.json().catch(function(){return {};});if(!response.ok)throw new Error(result.error||'No se pudo enviar el correo. Inténtalo nuevamente.');
+      try{localStorage.removeItem(KEY);}catch(error){}form.style.display='none';document.getElementById('done').style.display='block';window.scrollTo({top:0,behavior:'smooth'});
+    }catch(error){btn.disabled=false;btn.textContent='Reintentar envío por correo →';g.textContent=error.message||'No pudimos enviar tus respuestas. Inténtalo de nuevo; tus respuestas siguen guardadas.';g.style.display='block';}
   });
 })();
 </script>
