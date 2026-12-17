@@ -489,9 +489,8 @@ footer a{color:#fff}
           <p class="eyebrow">Ebook gratis</p>
           <h2 class="display">Las 7 preguntas antes de lanzar <span class="serif">tu idea.</span></h2>
           <p class="sub">Una guía corta con ejemplos y espacio para que escribas tus respuestas. Déjanos tus datos y te lo enviamos gratis a tu correo.</p>
-          <!-- FORMULARIO EBOOK: conectar a Brevo o Mailchimp (lista "Ebook 7 preguntas").
-               La herramienta debe enviar automáticamente el correo con el link del ebook. -->
           <form id="ebook-form" data-ebook-form>
+            <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px">
             <input type="text" name="nombre" placeholder="Tu nombre" autocomplete="given-name" required aria-label="Tu nombre">
             <input type="email" name="correo" placeholder="Tu correo" autocomplete="email" required aria-label="Tu correo">
             <select name="etapa" class="full" required aria-label="¿En qué etapa está tu idea?">
@@ -503,6 +502,7 @@ footer a{color:#fff}
             <label class="ok full"><input type="checkbox" name="acepto" required> Acepto recibir el ebook y comunicaciones de Impulsa Ideas. Puedo darme de baja cuando quiera.</label>
             <button class="btn btn-lime full" type="submit">Quiero mi ebook gratis <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </form>
+          <div id="ebook-error" role="alert" hidden style="margin-top:12px;color:#a21d45;font-weight:600"></div>
           <div class="done" id="ebook-done" role="status">¡Listo! Revisa tu correo: ahí te llega el ebook. Si no lo ves, mira en spam o promociones.</div>
         </div>
       </div>
@@ -563,14 +563,22 @@ document.querySelectorAll('[data-pago]').forEach(function(a){
 })();
 </script>
 <script>
-/* === EBOOK: pega aquí la URL del formulario de Brevo/Mailchimp (action). Mientras esté vacía, solo muestra el mensaje de éxito. === */
-const EBOOK_FORM_ACTION = "";
 (function(){
-  var f=document.getElementById('ebook-form'), ok=document.getElementById('ebook-done');
+  var f=document.getElementById('ebook-form'), ok=document.getElementById('ebook-done'), errorBox=document.getElementById('ebook-error');
   if(!f) return;
-  f.addEventListener('submit',function(e){
-    if(EBOOK_FORM_ACTION){ f.action=EBOOK_FORM_ACTION; f.method='post'; return; }
-    e.preventDefault(); f.style.display='none'; ok.style.display='block';
+  f.addEventListener('submit',async function(e){
+    e.preventDefault();
+    var button=f.querySelector('button[type="submit"]');
+    errorBox.hidden=true;button.disabled=true;button.dataset.originalText=button.textContent.trim();button.textContent='Enviando ebook…';
+    try{
+      var response=await fetch('/api/ebook/enviar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.elements.nombre.value.trim(),email:f.elements.correo.value.trim(),stage:f.elements.etapa.value,consent:f.elements.acepto.checked,website:f.elements.website.value})});
+      var result=await response.json().catch(function(){return {};});
+      if(!response.ok) throw new Error(result.error||'No pudimos enviar el ebook. Inténtalo nuevamente.');
+      f.style.display='none';ok.style.display='block';
+    }catch(error){
+      errorBox.textContent=error.message||'No pudimos enviar el ebook. Inténtalo nuevamente.';errorBox.hidden=false;
+      button.disabled=false;button.textContent=button.dataset.originalText||'Quiero mi ebook gratis';
+    }
   });
 })();
 </script>
