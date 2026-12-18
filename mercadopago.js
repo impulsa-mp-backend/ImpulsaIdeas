@@ -2,23 +2,30 @@ const crypto = require('node:crypto');
 const Order = require('../models/Order');
 
 const PLANS = Object.freeze({
-  primer: { name: 'Primer Impulso', amount: 200, returnPath: '/formulario.html' },
+  primer: { name: 'Primer Impulso', amount: 220, returnPath: '/formulario.html' },
   marca: { name: 'Impulso Marca', amount: 97900, returnPath: '/formulario.html' },
   total: { name: 'Impulso Total', amount: 119900, returnPath: '/formulario.html' },
-  fondos: { name: 'Impulso Fondos', amount: 69900, returnPath: '/formulario-fondos.html' },
-  'contenido-arranque': { name: 'Kit Arranque · Impulsa Contenido', amount: 67900, returnPath: '/gracias-contenido.html?producto=arranque' },
+  fondos: { name: 'Impulso Fondos', amount: 230, returnPath: '/formulario-fondos.html' },
+  'contenido-arranque': { name: 'Kit Arranque · Impulsa Contenido', amount: 200, returnPath: '/gracias-contenido.html?producto=arranque' },
   'contenido-crecimiento': { name: 'Kit Crecimiento · Impulsa Contenido', amount: 129000, returnPath: '/gracias-contenido.html?producto=crecimiento' },
   'contenido-total': { name: 'Kit Total · Impulsa Contenido', amount: 219000, returnPath: '/gracias-contenido.html?producto=total' },
-  video: { name: 'Video que explica tu negocio', amount: 49900, returnPath: '/gracias-contenido.html?producto=video' },
+  video: { name: 'Video que explica tu negocio', amount: 200, returnPath: '/gracias-contenido.html?producto=video' },
   historia: { name: 'Historia animada con personaje', amount: 49900, returnPath: '/gracias-contenido.html?producto=historia' },
   anuncios: { name: 'Pack de 8 anuncios para redes', amount: 119900, returnPath: '/gracias-contenido.html?producto=anuncios' },
 });
-const MP_ENVIRONMENT = (process.env.MP_ENVIRONMENT || 'sandbox').trim().toLowerCase();
-const verboseSandboxLogs = MP_ENVIRONMENT === 'sandbox' && process.env.MP_DIAGNOSTICS === 'true';
-const DEFAULT_PRODUCTION_WEBHOOK_URL = 'https://impulsa-mp-backend.onrender.com/webhooks/mercadopago';
+const MP_ENVIRONMENT = (process.env.MP_ENVIRONMENT || '').trim().toLowerCase();
+const DEFAULT_PRODUCTION_WEBHOOK_URL = 'https://prod-impulsa-ideas.onrender.com/webhooks/mercadopago';
 
 function urlHost(value) {
-  try { return new URL(value).host; } catch { return null; }
+  try { return new URL(value).hostname; } catch { return null; }
+}
+
+function isProductionCheckoutUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' && parsed.hostname === 'www.mercadopago.cl' &&
+      parsed.pathname.startsWith('/checkout/v1/redirect');
+  } catch { return false; }
 }
 
 function requireAccessToken() {
@@ -28,13 +35,8 @@ function requireAccessToken() {
     error.statusCode = 503;
     throw error;
   }
-  if (!token.startsWith('TEST-') && !token.startsWith('APP_USR-')) {
-    const error = new Error('El formato de MP_ACCESS_TOKEN no es válido.');
-    error.statusCode = 503;
-    throw error;
-  }
-  if (MP_ENVIRONMENT === 'production' && token.startsWith('TEST-')) {
-    const error = new Error('La producción requiere el Access Token de producción de Mercado Pago.');
+  if (!token.startsWith('APP_USR-')) {
+    const error = new Error('La producción requiere un Access Token APP_USR copiado del selector Producción de Mercado Pago.');
     error.statusCode = 503;
     throw error;
   }
@@ -42,6 +44,11 @@ function requireAccessToken() {
 }
 
 async function createCheckoutPreference(planKey, publicBaseUrl) {
+  if (MP_ENVIRONMENT !== 'production') {
+    const error = new Error('Esta integración solo admite Mercado Pago en producción; configura MP_ENVIRONMENT=production.');
+    error.statusCode = 503;
+    throw error;
+  }
   const plan = PLANS[planKey];
   if (!plan) {
     const error = new Error('Plan no válido.');
@@ -53,9 +60,7 @@ async function createCheckoutPreference(planKey, publicBaseUrl) {
     error.statusCode = 503;
     throw error;
   }
-  const webhookUrl = (process.env.MP_WEBHOOK_URL || (MP_ENVIRONMENT === 'production'
-    ? DEFAULT_PRODUCTION_WEBHOOK_URL
-    : `${publicBaseUrl}/webhooks/mercadopago`)).trim();
+  const webhookUrl = (process.env.MP_WEBHOOK_URL || DEFAULT_PRODUCTION_WEBHOOK_URL).trim();
   if (!webhookUrl.startsWith('https://')) {
     const error = new Error('MP_WEBHOOK_URL debe ser una URL pública HTTPS.');
     error.statusCode = 503;
@@ -96,7 +101,6 @@ async function createCheckoutPreference(planKey, publicBaseUrl) {
       external_reference: externalReference,
       notification_configured: Boolean(preference.notification_url),
     });
-    if (verboseSandboxLogs) console.log('MP sandbox preference payload:', preference);
     const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
       method: 'POST',
       headers: {
@@ -114,7 +118,6 @@ async function createCheckoutPreference(planKey, publicBaseUrl) {
       preferenceId: data.id,
       providerStatus: data.status,
       initPointHost: urlHost(data.init_point),
-      sandboxInitPointHost: urlHost(data.sandbox_init_point),
       error: response.ok ? undefined : { code: data.error, message: data.message },
     });
     if (!response.ok) {
@@ -124,25 +127,16 @@ async function createCheckoutPreference(planKey, publicBaseUrl) {
       error.statusCode = 502;
       throw error;
     }
-    // El entorno se configura explícitamente en Render; el valor por defecto es sandbox.
-    const checkoutUrl = MP_ENVIRONMENT === 'production' ? data.init_point : data.sandbox_init_point;
+    // Esta versión solo acepta la URL de pago real devuelta por Mercado Pago.
+    const checkoutUrl = data.init_point;
     console.log('MP preference redirect selected:', {
       environment: MP_ENVIRONMENT,
       preferenceId: data.id,
       redirectHost: urlHost(checkoutUrl),
     });
-    if (verboseSandboxLogs) {
-      console.log('MP sandbox URLs:', {
-        init_point: data.init_point,
-        sandbox_init_point: data.sandbox_init_point,
-        success_back_url: preference.back_urls.success,
-        notification_url: preference.notification_url,
-      });
-    }
-    if (!data.id || !checkoutUrl) {
+    if (!data.id || !isProductionCheckoutUrl(checkoutUrl)) {
       await Order.deleteOne({ _id: order._id });
-      const expectedPoint = MP_ENVIRONMENT === 'production' ? 'init_point' : 'sandbox_init_point';
-      const error = new Error(`Mercado Pago no devolvió ${expectedPoint} para el entorno ${MP_ENVIRONMENT}.`);
+      const error = new Error('Mercado Pago no devolvió un init_point HTTPS productivo válido para Chile.');
       error.statusCode = 502;
       throw error;
     }
@@ -150,8 +144,6 @@ async function createCheckoutPreference(planKey, publicBaseUrl) {
     return {
       preference_id: data.id,
       checkout_url: checkoutUrl,
-      init_point: data.init_point,
-      sandbox_init_point: data.sandbox_init_point,
     };
   } catch (error) {
     if (!error.statusCode) {
