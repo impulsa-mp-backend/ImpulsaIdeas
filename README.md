@@ -14,6 +14,7 @@ npm start
 ```
 
 No subas `.env` ni credenciales a GitHub. `.gitignore` excluye `.env` y `node_modules/`.
+El generador PDF del formulario se sirve desde `vendor/html2pdf.bundle.min.js`, incluido directamente en el repositorio para no depender de que `node_modules` esté disponible como ruta pública en Render.
 
 ## Configuración
 
