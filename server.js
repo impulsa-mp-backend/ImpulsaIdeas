@@ -60,6 +60,10 @@ function isHttpsOrigin(value, expectedHostname) {
       parsed.pathname === '/' && !parsed.search && !parsed.hash;
   } catch { return false; }
 }
+function isAllowedFrontendBaseUrl(value) {
+  return isHttpsOrigin(value, 'prod-impulsa-ideas.onrender.com') ||
+    isHttpsOrigin(value, 'impulsaideas.cl');
+}
 function isMercadoPagoWebhookUrl(value) {
   try {
     const parsed = new URL(value);
@@ -70,9 +74,9 @@ if (MP_ENVIRONMENT === 'production' && (
   APP_ENV !== 'production' || NODE_ENV !== 'production' || !configuredToken || !MONGODB_URI ||
   !configuredToken.startsWith('APP_USR-') ||
   !configuredWebhookSecret || !process.env.MP_WEBHOOK_URL || !isMercadoPagoWebhookUrl(configuredWebhookUrl) ||
-  !explicitFrontendBaseUrl || !isHttpsOrigin(explicitFrontendBaseUrl, 'prod-impulsa-ideas.onrender.com') || testGateRequested
+  !explicitFrontendBaseUrl || !isAllowedFrontendBaseUrl(explicitFrontendBaseUrl) || testGateRequested
 )) {
-  console.error('Production config incomplete: require APP_ENV/NODE_ENV=production, MP_ENVIRONMENT=production, a valid Access Token copied from Mercado Pago Production credentials, MONGODB_URI, MP_WEBHOOK_SECRET, explicit HTTPS MP_WEBHOOK_URL ending /webhooks/mercadopago, FRONTEND_BASE_URL=https://prod-impulsa-ideas.onrender.com, and test bypass off.');
+  console.error('Production config incomplete: require APP_ENV/NODE_ENV=production, MP_ENVIRONMENT=production, a valid Access Token copied from Mercado Pago Production credentials, MONGODB_URI, MP_WEBHOOK_SECRET, explicit HTTPS MP_WEBHOOK_URL ending /webhooks/mercadopago, FRONTEND_BASE_URL=https://impulsaideas.cl or https://prod-impulsa-ideas.onrender.com, and test bypass off.');
   process.exit(1);
 }
 if (configuredToken && !configuredToken.startsWith('TEST-') && !configuredToken.startsWith('APP_USR-')) {
