@@ -82,6 +82,9 @@ td.x button{width:36px;height:36px;border-radius:10px;border:0;background:var(--
 .done h2 .serif{color:var(--lime)}
 .done p{color:rgba(255,255,255,.85);max-width:520px;margin:0 auto 20px}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 24px;border-radius:999px;font-weight:600;text-decoration:none;background:var(--lime);color:var(--navy)}
+body.pdf-generating #pdf-content{width:820px;margin:0 auto;background:var(--cream)}
+body.pdf-generating #payment-gate,body.pdf-generating #done,body.pdf-generating #ff .send,body.pdf-generating #ff #gerr,body.pdf-generating #ff .addrow,body.pdf-generating #ff td.x,body.pdf-generating #ff input[type=file],body.pdf-generating #ff .err{display:none!important}
+body.pdf-generating #ff{display:block!important}
 @media(max-width:600px){.row2{grid-template-columns:1fr}.yn{flex-direction:column;align-items:flex-start}.fs{padding:4px 18px 18px}.bh{padding:20px 18px}}
 </style>
 </head>
@@ -91,6 +94,7 @@ td.x button{width:36px;height:36px;border-radius:10px;border:0;background:var(--
   <div class="prog"><i id="prog"></i></div>
 </header>
 
+<div id="pdf-content">
 <div class="hero"><div class="in">
   <span class="tag">FORMULARIO · IMPULSO FONDOS</span>
   <h1 class="display">Preparemos tu <span class="serif">postulación.</span></h1>
@@ -183,6 +187,7 @@ td.x button{width:36px;height:36px;border-radius:10px;border:0;background:var(--
   <a class="btn" href="/">Volver a Impulsa Ideas</a>
 </div>
 </main>
+</div>
 
 <script src="/vendor/html2pdf.bundle.min.js"></script>
 <script>
@@ -293,25 +298,18 @@ td.x button{width:36px;height:36px;border-radius:10px;border:0;background:var(--
   function pdfBase64(blob){return new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){resolve(String(reader.result).split(',')[1]||'');};reader.onerror=function(){reject(new Error('No pudimos preparar el PDF.'));};reader.readAsDataURL(blob);});}
   async function createPdf(){
     if(typeof window.html2pdf!=='function') throw new Error('No se pudo cargar el generador de PDF. Recarga la página e inténtalo de nuevo.');
-    var formCopy=form.cloneNode(true);formCopy.hidden=false;formCopy.style.display='block';
-    var sourceControls=form.querySelectorAll('input,textarea,select'),copyControls=formCopy.querySelectorAll('input,textarea,select');
-    sourceControls.forEach(function(source,i){var copy=copyControls[i];if(!copy)return;if(source.type==='checkbox'||source.type==='radio')copy.checked=source.checked;else if(source.tagName==='SELECT')copy.selectedIndex=source.selectedIndex;else if(source.type!=='file')copy.value=source.value;});
-    formCopy.querySelectorAll('.send,#gerr,.addrow,td.x,input[type=file]').forEach(function(el){el.remove();});
-    formCopy.querySelectorAll('input,textarea,select').forEach(function(el){
-      if(el.type==='hidden'){el.remove();return;}
-      var value='';
-      if(el.type==='checkbox'||el.type==='radio') value=el.checked?(el.value==='on'?'Sí':el.value):'No';
-      else if(el.tagName==='SELECT') value=el.options[el.selectedIndex]?.text||'';
-      else value=el.value||'';
-      var span=document.createElement('div');span.textContent=value;span.style.cssText='white-space:pre-wrap;min-height:22px;padding:8px 10px;margin-top:5px;background:#FBF8F2;border-radius:8px;color:#0A0B2E';el.replaceWith(span);
-    });
-    formCopy.querySelectorAll('.err').forEach(function(el){el.remove();});
-    var root=document.createElement('div');root.id='fondos-pdf-render-root';root.style.cssText='position:fixed;left:-10000px;top:0;width:780px;background:#FBF8F2;padding:20px';
-    root.appendChild(document.querySelector('.hero').cloneNode(true));root.appendChild(formCopy);document.body.appendChild(root);
+    var oldTheme=document.documentElement.getAttribute('data-theme');
+    document.documentElement.setAttribute('data-theme','light');
+    document.body.classList.add('pdf-generating');
     try{
-      var worker=window.html2pdf().set({margin:[10,10,12,10],image:{type:'jpeg',quality:.94},html2canvas:{scale:1.5,useCORS:true,backgroundColor:'#FBF8F2',windowWidth:820,windowHeight:Math.max(window.innerHeight,root.scrollHeight+40),scrollY:0,onclone:function(clonedDocument){var clonedRoot=clonedDocument.getElementById('fondos-pdf-render-root');if(clonedRoot){clonedRoot.style.position='fixed';clonedRoot.style.left='0';clonedRoot.style.top='0';}}},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['fieldset','.f']}}).from(root).toPdf();
+      if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+      var worker=window.html2pdf().set({margin:[10,10,12,10],image:{type:'jpeg',quality:.94},html2canvas:{scale:1.6,useCORS:true,backgroundColor:'#FBF8F2',scrollY:0,windowWidth:820},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['fieldset','.f']}}).from(document.getElementById('pdf-content')).toPdf();
       var pdf=await worker.get('pdf');return pdf.output('blob');
-    }finally{root.remove();}
+    }finally{
+      document.body.classList.remove('pdf-generating');
+      if(oldTheme===null) document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme',oldTheme);
+    }
   }
   form.addEventListener('submit',async function(e){
     e.preventDefault(); sync();
