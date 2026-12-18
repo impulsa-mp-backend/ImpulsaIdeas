@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const Order = require('../models/Order');
 
 const RECIPIENT = 'contacto@impulsaideas.cl';
@@ -63,7 +64,12 @@ function resendSettings() {
   return apiKey && from ? { apiKey, from } : null;
 }
 
-async function sendEmailWithPdf({ settings, orderRef, customerName, customerEmail, planName, pdf }) {
+function maskEmail(email) {
+  const [localPart, domain] = email.split('@');
+  return `${localPart.slice(0, 1)}***@${domain}`;
+}
+
+async function sendEmailWithPdf({ settings, orderRef, customerName, customerEmail, planName, answers, pdf, traceId }) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
   try {
@@ -85,6 +91,10 @@ async function sendEmailWithPdf({ settings, orderRef, customerName, customerEmai
           `Correo del cliente: ${customerEmail}`,
           `Plan: ${planName}`,
           `Orden: ${orderRef}`,
+          '',
+          'Respuestas del formulario:',
+          answers,
+          '',
           'Se adjunta el PDF con el diseño del formulario y sus respuestas.',
         ].join('\n'),
         attachments: [{
@@ -96,6 +106,7 @@ async function sendEmailWithPdf({ settings, orderRef, customerName, customerEmai
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error('Resend rechazó el correo del formulario:', {
+        traceId,
         httpStatus: response.status,
         providerName: result.name,
         providerMessage: result.message,
@@ -109,27 +120,53 @@ async function sendEmailWithPdf({ settings, orderRef, customerName, customerEmai
 }
 
 async function handleFormSubmission(req, res) {
+  const traceId = crypto.randomUUID();
+  let phase = 'read_request';
+  let orderRef = '';
+  let planKey = '';
   try {
     const payload = await readJsonBody(req);
-    const orderRef = typeof payload.orderRef === 'string' ? payload.orderRef.trim() : '';
-    const planKey = typeof payload.planKey === 'string' ? payload.planKey.trim() : '';
+    orderRef = typeof payload.orderRef === 'string' ? payload.orderRef.trim() : '';
+    planKey = typeof payload.planKey === 'string' ? payload.planKey.trim() : '';
     const customerName = typeof payload.customerName === 'string' ? payload.customerName.trim() : '';
     const customerEmail = typeof payload.customerEmail === 'string' ? payload.customerEmail.trim() : '';
     const answers = typeof payload.answers === 'string' ? payload.answers : '';
 
+    phase = 'validate_payload';
+    console.info('Formulario de correo recibido:', {
+      traceId,
+      receivedAt: new Date().toISOString(),
+      planKey: planKey || null,
+      orderRefSuffix: orderRef ? orderRef.slice(-8) : null,
+      answersCharacters: answers.length,
+    });
+
     if (!VALID_ORDER.test(orderRef) || !VALID_PLANS.has(planKey)) {
+      console.warn('Envío de formulario rechazado:', { traceId, phase, reason: 'invalid_order_or_plan' });
       return json(res, 400, { error: 'La referencia o el plan del formulario no son válidos.' });
     }
     if (!customerName || customerName.length > 120 || customerEmail.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+      console.warn('Envío de formulario rechazado:', { traceId, phase, reason: 'invalid_customer_fields' });
       return json(res, 400, { error: 'Revisa el nombre y el correo ingresados en el formulario.' });
     }
     if (!answers || answers.length > 200000) {
+      console.warn('Envío de formulario rechazado:', { traceId, phase, reason: 'empty_or_oversized_answers' });
       return json(res, 400, { error: 'El contenido del formulario está vacío o supera el límite permitido.' });
     }
 
+    phase = 'validate_pdf';
     const pdf = getPdfBuffer(payload.pdfBase64);
+    console.info('PDF del formulario recibido:', {
+      traceId,
+      planKey,
+      orderRefSuffix: orderRef.slice(-8),
+      pdfBytes: pdf.length,
+      startsWithPdfHeader: pdf.subarray(0, 5).toString('ascii') === '%PDF-',
+    });
+    phase = 'verify_paid_order';
     if (Order.db.readyState !== 1) {
+      console.error('No se pudo enviar el formulario:', { traceId, phase, reason: 'database_unavailable' });
       return json(res, 503, { error: 'El servicio de órdenes no está disponible. Inténtalo más tarde.' });
     }
 
@@ -137,34 +174,67 @@ async function handleFormSubmission(req, res) {
       .select('status fulfillmentStatus plan.key plan.name')
       .lean();
     if (!order || order.status !== 'paid' || order.fulfillmentStatus !== 'unlocked' || order.plan?.key !== planKey) {
+      console.warn('Envío de formulario rechazado:', {
+        traceId,
+        phase,
+        reason: !order ? 'order_not_found' : 'order_not_paid_or_plan_mismatch',
+        planKey,
+        orderRefSuffix: orderRef.slice(-8),
+      });
       return json(res, 403, { error: 'No pudimos validar que esta orden esté pagada. Recarga el formulario desde tu enlace de confirmación.' });
     }
 
+    phase = 'check_resend_config';
     const settings = resendSettings();
     if (!settings) {
-      console.error('Faltan RESEND_API_KEY o RESEND_FROM_EMAIL; el correo del formulario no está configurado.');
+      console.error('Faltan variables de Resend para enviar el formulario:', { traceId, phase, planKey });
       return json(res, 503, { error: 'El envío por correo aún no está configurado en el servidor. Contáctanos para completar el envío.' });
     }
 
+    phase = 'send_with_resend';
+    console.info('Enviando formulario a Resend:', {
+      traceId,
+      startedAt: new Date().toISOString(),
+      planKey,
+      orderRefSuffix: orderRef.slice(-8),
+      recipient: RECIPIENT,
+      replyTo: maskEmail(customerEmail),
+      answersCharacters: answers.length,
+      pdfBytes: pdf.length,
+    });
     const messageId = await sendEmailWithPdf({
       settings,
       orderRef: orderRef.replace(/[^a-z0-9-]/gi, ''),
       customerName,
       customerEmail,
       planName: order.plan.name,
+      answers,
       pdf,
+      traceId,
     });
 
-    console.log('Formulario enviado por API de correo:', {
-      orderRef,
+    console.info('Resend aceptó el formulario:', {
+      traceId,
+      acceptedAt: new Date().toISOString(),
+      orderRefSuffix: orderRef.slice(-8),
+      planKey,
       recipient: RECIPIENT,
+      replyTo: maskEmail(customerEmail),
       messageId,
       pdfBytes: pdf.length,
+      answersCharacters: answers.length,
     });
-    return json(res, 200, { sent: true, recipient: RECIPIENT });
+    return json(res, 200, { sent: true, recipient: RECIPIENT, traceId });
   } catch (error) {
-    console.error('No se pudo procesar el envío del formulario:', error.message);
     const statusCode = error.statusCode || 502;
+    console.error('No se pudo procesar el envío del formulario:', {
+      traceId,
+      phase,
+      statusCode,
+      planKey: planKey || null,
+      orderRefSuffix: orderRef ? orderRef.slice(-8) : null,
+      message: error.message,
+    });
     const publicMessage = statusCode === 413
       ? 'El PDF supera el tamaño permitido. Reduce las respuestas e inténtalo nuevamente.'
       : statusCode === 415 || statusCode === 400
@@ -172,7 +242,7 @@ async function handleFormSubmission(req, res) {
         : statusCode === 403
           ? error.message
           : 'No se pudo enviar el formulario por correo. Inténtalo nuevamente o contáctanos.';
-    return json(res, statusCode, { error: publicMessage });
+    return json(res, statusCode, { error: publicMessage, traceId });
   }
 }
 
