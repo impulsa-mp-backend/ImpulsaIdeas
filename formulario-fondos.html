@@ -306,10 +306,10 @@ td.x button{width:36px;height:36px;border-radius:10px;border:0;background:var(--
       var span=document.createElement('div');span.textContent=value;span.style.cssText='white-space:pre-wrap;min-height:22px;padding:8px 10px;margin-top:5px;background:#FBF8F2;border-radius:8px;color:#0A0B2E';el.replaceWith(span);
     });
     formCopy.querySelectorAll('.err').forEach(function(el){el.remove();});
-    var root=document.createElement('div');root.style.cssText='position:fixed;left:-10000px;top:0;width:780px;background:#FBF8F2;padding:20px';
+    var root=document.createElement('div');root.id='fondos-pdf-render-root';root.style.cssText='position:fixed;left:-10000px;top:0;width:780px;background:#FBF8F2;padding:20px';
     root.appendChild(document.querySelector('.hero').cloneNode(true));root.appendChild(formCopy);document.body.appendChild(root);
     try{
-      var worker=window.html2pdf().set({margin:[10,10,12,10],image:{type:'jpeg',quality:.94},html2canvas:{scale:1.5,useCORS:true,backgroundColor:'#FBF8F2',windowWidth:820},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['fieldset','.f']}}).from(root).toPdf();
+      var worker=window.html2pdf().set({margin:[10,10,12,10],image:{type:'jpeg',quality:.94},html2canvas:{scale:1.5,useCORS:true,backgroundColor:'#FBF8F2',windowWidth:820,windowHeight:Math.max(window.innerHeight,root.scrollHeight+40),scrollY:0,onclone:function(clonedDocument){var clonedRoot=clonedDocument.getElementById('fondos-pdf-render-root');if(clonedRoot){clonedRoot.style.position='fixed';clonedRoot.style.left='0';clonedRoot.style.top='0';}}},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['fieldset','.f']}}).from(root).toPdf();
       var pdf=await worker.get('pdf');return pdf.output('blob');
     }finally{root.remove();}
   }
