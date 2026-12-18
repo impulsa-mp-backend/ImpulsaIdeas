@@ -115,7 +115,7 @@ function serveStatic(res, pathname) {
     '/favicon.png': 'favicon.png',
     '/apple-touch-icon.png': 'apple-touch-icon.png',
     '/og.jpg': 'og.jpg',
-    '/vendor/html2pdf.bundle.min.js': 'node_modules/html2pdf.js/dist/html2pdf.bundle.min.js',
+    '/vendor/html2pdf.bundle.min.js': 'vendor/html2pdf.bundle.min.js',
   };
   const relative = routes[pathname];
   if (!relative) return send(res, 404, { error: 'No encontrado.' });
