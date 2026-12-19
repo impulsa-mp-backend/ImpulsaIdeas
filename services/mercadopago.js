@@ -2,14 +2,14 @@ const crypto = require('node:crypto');
 const Order = require('../models/Order');
 
 const PLANS = Object.freeze({
-  primer: { name: 'Primer Impulso', amount: 220, returnPath: '/formulario.html' },
+  primer: { name: 'Primer Impulso', amount: 49900, returnPath: '/formulario.html' },
   marca: { name: 'Impulso Marca', amount: 97900, returnPath: '/formulario.html' },
   total: { name: 'Impulso Total', amount: 119900, returnPath: '/formulario.html' },
   fondos: { name: 'Impulso Fondos', amount: 300, returnPath: '/formulario-fondos.html' },
-  'contenido-arranque': { name: 'Kit Arranque · Impulsa Contenido', amount: 200, returnPath: '/gracias-contenido.html?producto=arranque' },
+  'contenido-arranque': { name: 'Kit Arranque · Impulsa Contenido', amount: 67900, returnPath: '/gracias-contenido.html?producto=arranque' },
   'contenido-crecimiento': { name: 'Kit Crecimiento · Impulsa Contenido', amount: 129000, returnPath: '/gracias-contenido.html?producto=crecimiento' },
   'contenido-total': { name: 'Kit Total · Impulsa Contenido', amount: 219000, returnPath: '/gracias-contenido.html?producto=total' },
-  video: { name: 'Video que explica tu negocio', amount: 200, returnPath: '/gracias-contenido.html?producto=video' },
+  video: { name: 'Video que explica tu negocio', amount: 49900, returnPath: '/gracias-contenido.html?producto=video' },
   historia: { name: 'Historia animada con personaje', amount: 49900, returnPath: '/gracias-contenido.html?producto=historia' },
   anuncios: { name: 'Pack de 8 anuncios para redes', amount: 119900, returnPath: '/gracias-contenido.html?producto=anuncios' },
 });
