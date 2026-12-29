@@ -2,6 +2,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
+const LEAD_RECIPIENT = 'contacto@impulsaideas.cl';
 const EBOOK_PATH = path.join(__dirname, '..', 'ebook', 'las-7-preguntas-antes-de-lanzar-tu-idea.pdf');
 const EBOOK_URL = 'https://impulsaideas.cl/ebook/las-7-preguntas-antes-de-lanzar-tu-idea.pdf';
 const VALID_STAGES = new Set(['Solo en mi cabeza', 'La estoy probando', 'Ya estoy vendiendo']);
@@ -66,6 +67,26 @@ function maskEmail(email) {
   return `${localPart.slice(0, 1)}***@${domain}`;
 }
 
+async function sendResendEmail(apiKey, message) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(RESEND_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      signal: controller.signal,
+      body: JSON.stringify(message),
+    });
+    const result = await response.json().catch(() => ({}));
+    return { response, result };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function handleEbookSubmission(req, res) {
   try {
     const payload = await readJsonBody(req);
@@ -101,43 +122,26 @@ async function handleEbookSubmission(req, res) {
       throw new Error('El archivo del ebook no es un PDF válido.');
     }
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 20000);
-    let response;
-    try {
-      response = await fetch(RESEND_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        signal: controller.signal,
-        body: JSON.stringify({
-          from,
-          to: [email],
-          subject: 'Tu ebook gratis: Las 7 preguntas antes de lanzar tu idea',
-          text: [
-            `Hola ${name},`,
-            '',
-            'Gracias por solicitar el ebook gratuito de Impulsa Ideas. Te lo adjuntamos en este correo.',
-            `Etapa de tu idea: ${stage}`,
-            '',
-            `También puedes descargarlo aquí: ${EBOOK_URL}`,
-            '',
-            'Recibes este mensaje porque solicitaste el ebook y aceptaste recibirlo por correo.',
-            'Impulsa Ideas · contacto@impulsaideas.cl',
-          ].join('\n'),
-          attachments: [{
-            filename: 'Las-7-preguntas-antes-de-lanzar-tu-idea.pdf',
-            content: pdf.toString('base64'),
-          }],
-        }),
-      });
-    } finally {
-      clearTimeout(timeout);
-    }
-
-    const result = await response.json().catch(() => ({}));
+    const { response, result } = await sendResendEmail(apiKey, {
+      from,
+      to: [email],
+      subject: 'Tu ebook gratis: Las 7 preguntas antes de lanzar tu idea',
+      text: [
+        `Hola ${name},`,
+        '',
+        'Gracias por solicitar el ebook gratuito de Impulsa Ideas. Te lo adjuntamos en este correo.',
+        `Etapa de tu idea: ${stage}`,
+        '',
+        `También puedes descargarlo aquí: ${EBOOK_URL}`,
+        '',
+        'Recibes este mensaje porque solicitaste el ebook y aceptaste recibirlo por correo.',
+        'Impulsa Ideas · contacto@impulsaideas.cl',
+      ].join('\n'),
+      attachments: [{
+        filename: 'Las-7-preguntas-antes-de-lanzar-tu-idea.pdf',
+        content: pdf.toString('base64'),
+      }],
+    });
     if (!response.ok) {
       console.error('Resend rechazó el envío del ebook:', {
         httpStatus: response.status,
@@ -147,10 +151,48 @@ async function handleEbookSubmission(req, res) {
       return json(res, 502, { error: 'No pudimos enviar el ebook ahora. Inténtalo nuevamente más tarde.' });
     }
 
+    let leadNotificationSent = false;
+    let leadNotificationId = null;
+    try {
+      const notification = await sendResendEmail(apiKey, {
+        from,
+        to: [LEAD_RECIPIENT],
+        reply_to: email,
+        subject: 'Nueva descarga del ebook gratuito',
+        text: [
+          'Una persona solicitó el ebook gratuito de Impulsa Ideas.',
+          '',
+          `Nombre: ${name}`,
+          `Correo: ${email}`,
+          `Etapa de su idea: ${stage}`,
+          'Autorizó el envío del ebook por correo: Sí',
+          `Fecha y hora: ${new Date().toISOString()}`,
+        ].join('\n'),
+      });
+      if (!notification.response.ok) {
+        console.error('Resend rechazó el aviso interno de descarga del ebook:', {
+          httpStatus: notification.response.status,
+          providerName: notification.result.name,
+          providerMessage: notification.result.message,
+          recipient: LEAD_RECIPIENT,
+        });
+      } else {
+        leadNotificationSent = true;
+        leadNotificationId = notification.result.id || null;
+      }
+    } catch (notificationError) {
+      console.error('No se pudo enviar el aviso interno de descarga del ebook:', {
+        recipient: LEAD_RECIPIENT,
+        message: notificationError.message,
+      });
+    }
+
     console.log('Ebook enviado por Resend:', {
       sentAt: new Date().toISOString(),
       recipient: maskEmail(email),
       messageId: result.id || null,
+      leadNotificationSent,
+      leadNotificationId,
     });
     return json(res, 200, { sent: true });
   } catch (error) {
